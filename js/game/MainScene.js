@@ -13,6 +13,8 @@ class MainScene extends Phaser.Scene {
     this.lasers = [];
     this.asteroids = [];
     this.planetSprites = [];
+    this.beaconSprites = [];
+    this.routeNodes = [];
     this.lastShotTime = 0;
     this.shieldActiveUntil = 0;
     this.boostActiveUntil = 0;
@@ -32,9 +34,10 @@ class MainScene extends Phaser.Scene {
 
     this.createTextures();
     this.createAtmosphere();
+    this.createCelestialRoute();
     this.createPlanets();
-    this.createAsteroids(28);
-    this.createShip(this.worldW / 2, this.worldH / 2);
+    this.createAsteroids(24);
+    this.createShip(620, 420);
     this.createMiniRadar();
     this.setupControls();
     this.setupModal();
@@ -79,15 +82,15 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 2. Κώνος προβολέα μπροστά από την Αργώ (ενεργοποιείται με RB / L)
+    // 2. Κώνος προβολέα μπροστά από την Αργώ (RB / L)
     if (!this.textures.exists('headlight-cone')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      for (let i = 10; i >= 1; i--) {
-        const t = i / 10;
-        g.fillStyle(0xfef3c7, (1 - t) * 0.055 + 0.012);
-        g.fillTriangle(0, 90, t * 250, 90 - t * 72, t * 250, 90 + t * 72);
+      for (let i = 12; i >= 1; i--) {
+        const t = i / 12;
+        g.fillStyle(0xfef3c7, (1 - t) * 0.06 + 0.012);
+        g.fillTriangle(0, 95, t * 270, 95 - t * 78, t * 270, 95 + t * 78);
       }
-      g.generateTexture('headlight-cone', 250, 180);
+      g.generateTexture('headlight-cone', 270, 190);
       g.destroy();
     }
 
@@ -125,21 +128,50 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 4. Μαλακό νέφωμα / άλως
-    if (!this.textures.exists('nebula-soft')) {
-      const size = 360;
+    // 4. Πλούσια υφή νεφελώματος
+    if (!this.textures.exists('nebula-rich')) {
+      const size = 440;
       const center = size / 2;
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      for (let r = center; r > 8; r -= 12) {
-        const t = 1 - r / center;
-        g.fillStyle(0xffffff, t * t * 0.042);
-        g.fillCircle(center, center, r);
-      }
-      g.generateTexture('nebula-soft', size, size);
+
+      const subClouds = [
+        { ox: 0, oy: 0, maxR: 190, alpha: 0.04 },
+        { ox: -55, oy: -35, maxR: 135, alpha: 0.035 },
+        { ox: 65, oy: 30, maxR: 145, alpha: 0.034 },
+        { ox: -25, oy: 60, maxR: 120, alpha: 0.03 }
+      ];
+
+      subClouds.forEach((sc) => {
+        for (let r = sc.maxR; r > 10; r -= 14) {
+          const t = 1 - r / sc.maxR;
+          g.fillStyle(0xffffff, t * t * sc.alpha);
+          g.fillCircle(center + sc.ox, center + sc.oy, r);
+        }
+      });
+
+      g.generateTexture('nebula-rich', size, size);
       g.destroy();
     }
 
-    // 5. Λαμπερό αστέρι
+    // 5. Αστρικός Φάρος Πλοήγησης (ρόμβος με δύο τρίγωνα)
+    if (!this.textures.exists('route-beacon')) {
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
+      g.fillStyle(0xfbbf24, 0.18);
+      g.fillCircle(20, 20, 18);
+      g.lineStyle(1.5, 0xfde68a, 0.78);
+      g.strokeCircle(20, 20, 11);
+
+      g.fillStyle(0xf59e0b, 1);
+      g.fillTriangle(20, 8, 28, 20, 12, 20);
+      g.fillTriangle(20, 32, 28, 20, 12, 20);
+
+      g.fillStyle(0xffffff, 0.95);
+      g.fillCircle(20, 20, 3.5);
+      g.generateTexture('route-beacon', 40, 40);
+      g.destroy();
+    }
+
+    // 6. Λαμπερό αστέρι
     if (!this.textures.exists('star-flare')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0xffffff, 0.95);
@@ -151,7 +183,7 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 6. Σωματίδιο
+    // 7. Σωματίδιο
     if (!this.textures.exists('spark-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0xffffff, 1);
@@ -162,46 +194,54 @@ class MainScene extends Phaser.Scene {
   }
 
   createAtmosphere() {
-    this.add.rectangle(this.worldW / 2, this.worldH / 2, this.worldW, this.worldH, 0x040812);
+    this.add.rectangle(this.worldW / 2, this.worldH / 2, this.worldW, this.worldH, 0x040711);
 
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 320; i++) {
       const star = this.add.circle(
         Phaser.Math.Between(0, this.worldW),
         Phaser.Math.Between(0, this.worldH),
         Phaser.Math.FloatBetween(0.6, 1.7),
         0xe2e8f0,
-        Phaser.Math.FloatBetween(0.18, 0.68)
+        Phaser.Math.FloatBetween(0.18, 0.7)
       );
       star.setScrollFactor(0.25);
     }
 
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 24; i++) {
       const flare = this.add.image(
         Phaser.Math.Between(100, this.worldW - 100),
         Phaser.Math.Between(100, this.worldH - 100),
         'star-flare'
       );
-      flare.setScale(Phaser.Math.FloatBetween(0.55, 1.05));
-      flare.setAlpha(Phaser.Math.FloatBetween(0.35, 0.75));
+      flare.setScale(Phaser.Math.FloatBetween(0.55, 1.1));
+      flare.setAlpha(Phaser.Math.FloatBetween(0.35, 0.78));
       flare.setScrollFactor(0.45);
     }
 
-    const nebulaTints = [0x1e3a8a, 0x5b21b6, 0x0f766e, 0x92400e, 0x312e81];
-    for (let i = 0; i < 20; i++) {
-      const tint = nebulaTints[i % nebulaTints.length];
-      const deepLayer = i % 2 === 0;
-      const cloud = this.add.image(
-        Phaser.Math.Between(160, this.worldW - 160),
-        Phaser.Math.Between(160, this.worldH - 160),
-        'nebula-soft'
-      );
-      cloud.setTint(tint);
-      cloud.setScale(Phaser.Math.FloatBetween(1.2, 2.4));
-      cloud.setAlpha(deepLayer ? 0.75 : 1);
-      cloud.setScrollFactor(deepLayer ? 0.4 : 0.68);
-    }
+    const clusters = [
+      { x: 750, y: 480, tints: [0x1d4ed8, 0x0284c7, 0x312e81], scale: 1.5 },
+      { x: 1320, y: 740, tints: [0x6d28d9, 0x9333ea, 0x1e3a8a], scale: 1.75 },
+      { x: 1680, y: 980, tints: [0xb45309, 0xd97706, 0x7c2d12], scale: 1.6 },
+      { x: 1220, y: 1360, tints: [0x0f766e, 0x047857, 0x1e40af], scale: 1.7 },
+      { x: 2150, y: 1450, tints: [0x4f46e5, 0x7e22ce, 0x0369a1], scale: 1.85 }
+    ];
 
-    for (let i = 0; i < 200; i++) {
+    clusters.forEach((cluster) => {
+      cluster.tints.forEach((tint, idx) => {
+        const cloud = this.add.image(
+          cluster.x + (idx - 1) * 140,
+          cluster.y + (idx % 2 === 0 ? -50 : 60),
+          'nebula-rich'
+        );
+        cloud.setTint(tint);
+        cloud.setScale(cluster.scale + idx * 0.2);
+        cloud.setRotation(idx * 1.1);
+        cloud.setAlpha(0.85);
+        cloud.setScrollFactor(0.52 + idx * 0.12);
+      });
+    });
+
+    for (let i = 0; i < 210; i++) {
       this.add.circle(
         Phaser.Math.Between(0, this.worldW),
         Phaser.Math.Between(0, this.worldH),
@@ -212,14 +252,60 @@ class MainScene extends Phaser.Scene {
     }
   }
 
+  createCelestialRoute() {
+    this.routeNodes = [
+      { x: 620, y: 420, label: 'Αφετηρία Αργούς' },
+      { x: 950, y: 520, label: 'Πλανήτης Ακουαμάρ' },
+      { x: 1310, y: 730, label: 'Πέρασμα Νεφελώματος' },
+      { x: 1620, y: 920, label: 'Σπηλιά Λούμινα' },
+      { x: 1440, y: 1140, label: 'Φάρος Ιασωνίδας' },
+      { x: 1250, y: 1320, label: 'Βράχος Κρονόλιθος' }
+    ];
+
+    const routeGfx = this.add.graphics();
+
+    for (let i = 0; i < this.routeNodes.length - 1; i++) {
+      const a = this.routeNodes[i];
+      const b = this.routeNodes[i + 1];
+
+      routeGfx.lineStyle(18, 0x38bdf8, 0.05);
+      routeGfx.lineBetween(a.x, a.y, b.x, b.y);
+
+      const dist = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+      const steps = Math.floor(dist / 36);
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const px = Phaser.Math.Linear(a.x, b.x, t);
+        const py = Phaser.Math.Linear(a.y, b.y, t);
+        routeGfx.fillStyle(0xfde68a, s % 2 === 0 ? 0.38 : 0.18);
+        routeGfx.fillCircle(px, py, s % 2 === 0 ? 2.4 : 1.5);
+      }
+    }
+
+    this.beaconSprites = [];
+    [0, 2, 4].forEach((nodeIdx) => {
+      const node = this.routeNodes[nodeIdx];
+      const beacon = this.add.image(node.x, node.y, 'route-beacon');
+      this.beaconSprites.push(beacon);
+
+      this.add.text(node.x, node.y + 28, node.label, {
+        fontSize: '11px',
+        color: '#fde68a',
+        backgroundColor: 'rgba(9,15,30,0.72)',
+        padding: { x: 6, y: 2 }
+      }).setOrigin(0.5);
+    });
+  }
+
   createPlanets() {
     this.planetZones = [];
     this.planetSprites = [];
 
     PLANETS.forEach((p, idx) => {
-      const halo = this.add.image(p.x, p.y, 'nebula-soft');
+      const halo = this.add.image(p.x, p.y, 'nebula-rich');
       halo.setTint(p.color);
-      halo.setScale(0.82);
+      halo.setScale(0.75);
+      halo.setAlpha(0.85);
 
       const texKey = `planet-tex-${p.id}`;
       if (!this.textures.exists(texKey)) {
@@ -273,7 +359,7 @@ class MainScene extends Phaser.Scene {
     for (let i = 0; i < count; i++) {
       const x = Phaser.Math.Between(120, this.worldW - 120);
       const y = Phaser.Math.Between(120, this.worldH - 120);
-      if (Phaser.Math.Distance.Between(x, y, this.worldW / 2, this.worldH / 2) < 260) continue;
+      if (Phaser.Math.Distance.Between(x, y, 620, 420) < 220) continue;
 
       const ast = this.physics.add.image(x, y, 'asteroid-tex');
       ast.setScale(Phaser.Math.FloatBetween(0.75, 1.55));
@@ -304,7 +390,6 @@ class MainScene extends Phaser.Scene {
       emitting: false
     });
 
-    // Κώνος φωτός: κλειστός από προεπιλογή, ανοίγει με RB / L
     this.headlight = this.add.image(x, y, 'headlight-cone');
     this.headlight.setOrigin(0, 0.5);
     this.headlight.setVisible(this.headlightsOn);
@@ -350,6 +435,20 @@ class MainScene extends Phaser.Scene {
     g.lineStyle(1.5, 0xfbbf24, 0.45);
     g.fillRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
     g.strokeRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
+
+    if (this.routeNodes.length > 1) {
+      g.lineStyle(1, 0xfde68a, 0.35);
+      for (let i = 0; i < this.routeNodes.length - 1; i++) {
+        const a = this.routeNodes[i];
+        const b = this.routeNodes[i + 1];
+        g.lineBetween(
+          this.radarX + (a.x / this.worldW) * this.radarW,
+          this.radarY + (a.y / this.worldH) * this.radarH,
+          this.radarX + (b.x / this.worldW) * this.radarW,
+          this.radarY + (b.y / this.worldH) * this.radarH
+        );
+      }
+    }
 
     const cam = this.cameras.main;
     const vx = this.radarX + (cam.scrollX / this.worldW) * this.radarW;
@@ -574,6 +673,11 @@ class MainScene extends Phaser.Scene {
       img.rotation += (idx % 2 === 0 ? 0.0008 : -0.0006);
     });
 
+    this.beaconSprites.forEach((b, idx) => {
+      const pulse = 1 + Math.sin(time * 0.003 + idx) * 0.08;
+      b.setScale(pulse);
+    });
+
     const pad = this.input.gamepad && this.input.gamepad.pad1;
 
     if (this.modalOpen) {
@@ -608,7 +712,7 @@ class MainScene extends Phaser.Scene {
       if (pad.buttons[0] && pad.buttons[0].pressed) this.fireLaser(time);
       if (pad.buttons[1] && pad.buttons[1].pressed) this.activateShield(time);
       if (this.isPadButtonJustPressed(pad, 2)) this.activateBoost(time);
-      if (this.isPadButtonJustPressed(pad, 5)) this.toggleHeadlights(); // RB / R1
+      if (this.isPadButtonJustPressed(pad, 5)) this.toggleHeadlights();
     }
 
     if (this.keys.space.isDown) this.fireLaser(time);
@@ -635,7 +739,6 @@ class MainScene extends Phaser.Scene {
       this.ship.setAcceleration(0, 0);
     }
 
-    // Ενημέρωση κώνου προβολέα μόνο όταν είναι αναμμένος
     if (this.headlightsOn) {
       this.headlight.setPosition(
         this.ship.x + Math.cos(this.ship.rotation) * 24,
@@ -696,7 +799,7 @@ new Phaser.Game({
   parent: 'game-container',
   width: window.innerWidth,
   height: window.innerHeight,
-  backgroundColor: '#040812',
+  backgroundColor: '#040711',
   physics: {
     default: 'arcade',
     arcade: { debug: false }
