@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Αργώ — Πρωτότυπο</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="hud">
+    <div id="hud-title">🚀 ΑΡΓΩ — Γέφυρα του Μικρού Ιάσονα</div>
+    <div id="hud-controls">
+      Χειριστήριο: Αριστερός μοχλός / Σταυρός (κίνηση), A/X (λέιζερ), B/Circle (ασπίδα), Y/Triangle ή Enter (εξερεύνηση) • Πληκτρολόγιο: WASD/Βέλη, Space, Shift, E
+    </div>
+    <div id="gamepad-status">Χειριστήριο: Αναμονή σύνδεσης (πάτησε οποιοδήποτε κουμπί στο gamepad)</div>
+  </div>
+
+  <div id="mission-modal" class="hidden">
+    <div class="modal-card">
+      <h2 id="planet-title">Πλανήτης</h2>
+      <p id="planet-challenge"></p>
+      <div id="crew-choices"></div>
+      <div id="mission-feedback"></div>
+      <button id="close-modal-btn" type="button">Επιστροφή στην Αργώ</button>
+    </div>
+  </div>
+
+  <script src="js/data/crew.js"></script>
+  <script src="js/game/MainScene.js"></script>
+</body>
+</html>

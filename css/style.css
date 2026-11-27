@@ -1,0 +1,144 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #070b16;
+  color: #f8fafc;
+  font-family: system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+}
+
+#game-container {
+  width: 100vw;
+  height: 100vh;
+}
+
+#hud {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#hud-title {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+#hud-controls,
+#gamepad-status {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+#mission-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 18, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 16px;
+}
+
+#mission-modal.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: min(680px, 100%);
+  background: #0f172a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.modal-card h2 {
+  color: #fde68a;
+  margin-bottom: 8px;
+}
+
+.modal-card p {
+  color: #e2e8f0;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+#crew-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.crew-btn {
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.crew-btn:hover {
+  transform: translateY(-2px);
+  border-color: #fbbf24;
+}
+
+.crew-btn .avatar {
+  font-size: 1.4rem;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.crew-btn .name {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.crew-btn .role {
+  font-size: 0.78rem;
+  color: #94a3b8;
+}
+
+#mission-feedback {
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.7);
+  margin-bottom: 14px;
+  font-size: 0.95rem;
+}
+
+#close-modal-btn {
+  background: #f59e0b;
+  color: #0f172a;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
