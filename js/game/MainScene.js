@@ -4,17 +4,16 @@ class MainScene extends Phaser.Scene {
     this.worldW = 2800;
     this.worldH = 2100;
 
-    // Ήρεμη default ταχύτητα & ξέσπασμα με Boost
+    // Ήρεμη, ατμοσφαιρική ταχύτητα & ξέσπασμα με Boost
     this.cruiseMaxSpeed = 125;
     this.boostMaxSpeed = 360;
     this.cruiseAccel = 190;
     this.boostAccel = 560;
 
     this.lasers = [];
-    this.obstacles = []; // { sprite, kind: 'breakable'|'moving'|'crystal', baseX, baseY, phase, speed }
+    this.obstacles = [];
     this.planetSprites = [];
-    this.beaconSprites = [];
-    this.routeNodes = [];
+    this.ambientBeacons = [];
 
     this.lastShotTime = 0;
     this.shieldActiveUntil = 0;
@@ -26,33 +25,33 @@ class MainScene extends Phaser.Scene {
     this.hull = 100;
     this.maxHull = 100;
 
-    // Σύστημα Πίστας & Κάρτας Αποστολής (Α -> Β -> Επιστροφή στο Α)
+    // Τομείς / Πίστες με φυσικά εμπόδια και χωρίς γραμμή-οδηγό
     this.stages = [
       {
         stageNum: 1,
-        name: 'Πίστα 1 — Το Ρεύμα των Φάρων',
-        objective: 'Πήγαινε στο Σημείο Β (Κυψέλη Καυσίμων) κάνοντας ελιγμούς και γύρνα στο Σημείο Α.',
-        pointA: { x: 620, y: 420, label: 'Αφετηρία Α' },
-        pointB: { x: 1620, y: 920, label: 'Κυψέλη Β' },
-        pickupLabel: 'Κυψέλη Καυσίμων',
-        returnText: 'Πήρες την Κυψέλη! Γύρνα πίσω στο Σημείο Α μέσα από τα εμπόδια.',
-        completeText: 'Η αποστολή της Πίστας 1 ολοκληρώθηκε! Πάτα [Start] ή [N] για Πίστα 2.',
-        breakableCount: 10,
-        movingCount: 5,
-        crystalCount: 5
+        name: 'ΤΟΜΕΑΣ I — Ο ΚΡΥΣΤΑΛΛΙΝΟΣ ΔΑΚΤΥΛΙΟΣ',
+        objective: 'Πλοηγήσου πέρα από τον δακτύλιο βράχων ως το Σήμα Β και γύρνα στο Σημείο Α.',
+        pointA: { x: 620, y: 460, label: 'ΣΗΜΕΙΟ Α' },
+        pointB: { x: 1860, y: 1120, label: 'ΣΗΜΑ Β' },
+        returnText: 'Το φορτίο ανακτήθηκε. Επίστρεψε στο Σημείο Α μέσα από το πεδίο.',
+        completeText: 'Ο Τομέας I ολοκληρώθηκε. Πάτα [Start] ή [N] για τον Τομέα II.',
+        dominantPlanet: { x: 1320, y: 840, radius: 135, color: 0x1e3a8a, ring: true },
+        breakableCount: 16,
+        movingCount: 8,
+        crystalCount: 10
       },
       {
         stageNum: 2,
-        name: 'Πίστα 2 — Διάσωση στο Βαθύ Νεφέλωμα',
-        objective: 'Διάσχισε το πυκνό πέρασμα ως το Σημείο Β (Διασωστική Κάψουλα) και επέστρεψε στο Α.',
-        pointA: { x: 620, y: 420, label: 'Αφετηρία Α' },
-        pointB: { x: 1960, y: 1380, label: 'Διάσωση Β' },
-        pickupLabel: 'Διασωστική Κάψουλα',
-        returnText: 'Η κάψουλα επιβιβάστηκε! Φύλαξε την Αργώ και γύρνα στο Σημείο Α.',
-        completeText: 'Μπράβο Ιάσονα! Ολοκλήρωσες και την Πίστα 2!',
-        breakableCount: 14,
-        movingCount: 9,
-        crystalCount: 8
+        name: 'ΤΟΜΕΑΣ II — ΒΑΘΥΑ ΟΜΙΧΛΗ ΤΟΥ ΠΛΑΝΗΤΗ',
+        objective: 'Διάσχισε τη ζώνη ομίχλης γύρω από τον πλανήτη ως το Σήμα Β και επέστρεψε στο Α.',
+        pointA: { x: 560, y: 1480, label: 'ΣΗΜΕΙΟ Α' },
+        pointB: { x: 2120, y: 640, label: 'ΣΗΜΑ Β' },
+        returnText: 'Το σήμα ασφαλίστηκε. Κράτα πορεία επιστροφής προς το Σημείο Α.',
+        completeText: 'Ο Τομέας II ολοκληρώθηκε.',
+        dominantPlanet: { x: 1420, y: 1060, radius: 165, color: 0x581c87, ring: false },
+        breakableCount: 22,
+        movingCount: 13,
+        crystalCount: 14
       }
     ];
 
@@ -88,7 +87,7 @@ class MainScene extends Phaser.Scene {
     if (!this.textures.exists('argo-ship')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
 
-      g.fillStyle(0x38bdf8, 0.55);
+      g.fillStyle(0x38bdf8, 0.5);
       g.fillTriangle(12, 25, 2, 22, 12, 28);
       g.fillTriangle(12, 35, 2, 32, 12, 38);
 
@@ -96,20 +95,20 @@ class MainScene extends Phaser.Scene {
       g.fillTriangle(28, 28, 8, 5, 17, 24);
       g.fillTriangle(28, 34, 8, 57, 17, 38);
 
-      g.lineStyle(2, 0xfbbf24, 0.95);
+      g.lineStyle(2, 0xd97706, 0.92);
       g.lineBetween(17, 24, 9, 7);
       g.lineBetween(17, 38, 9, 55);
 
       g.fillStyle(0x090d16, 1);
       g.fillEllipse(30, 32, 46, 22);
-      g.fillStyle(0x1d4ed8, 1);
+      g.fillStyle(0x1e3a8a, 1);
       g.fillEllipse(30, 31, 42, 17);
-      g.fillStyle(0x3b82f6, 0.7);
+      g.fillStyle(0x2563eb, 0.65);
       g.fillEllipse(30, 28, 36, 9);
 
-      g.fillStyle(0xf59e0b, 1);
+      g.fillStyle(0xd97706, 1);
       g.fillTriangle(55, 31, 33, 23, 33, 39);
-      g.lineStyle(1.5, 0xfef08a, 0.85);
+      g.lineStyle(1.4, 0xfcd34d, 0.8);
       g.lineBetween(18, 31, 48, 31);
 
       g.fillStyle(0xe0f2fe, 1);
@@ -131,7 +130,7 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 3. Εύθραυστος αστεροειδής (σπάει με λέιζερ)
+    // 3. Εύθραυστος βράχος (σπάει με λέιζερ)
     if (!this.textures.exists('asteroid-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       const pts = [
@@ -143,13 +142,13 @@ class MainScene extends Phaser.Scene {
         { x: 6, y: 33 },
         { x: 8, y: 14 }
       ];
-      g.fillStyle(0x283548, 1);
+      g.fillStyle(0x243042, 1);
       g.fillPoints(pts, true);
-      g.lineStyle(1.6, 0x94a3b8, 0.55);
+      g.lineStyle(1.5, 0x94a3b8, 0.45);
       g.strokePoints(pts, true);
-      g.fillStyle(0x0f172a, 0.55);
+      g.fillStyle(0x0b111e, 0.6);
       g.fillCircle(32, 32, 13);
-      g.fillStyle(0x1e293b, 0.9);
+      g.fillStyle(0x172030, 0.9);
       g.fillCircle(17, 17, 5);
       g.fillCircle(29, 15, 3.2);
       g.fillCircle(23, 31, 4);
@@ -157,46 +156,46 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 4. Κινούμενος βράχος / τροχιακό εμπόδιο
+    // 4. Κινούμενο φυσικό εμπόδιο
     if (!this.textures.exists('moving-rock-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0x7c2d12, 0.95);
+      g.fillStyle(0x5c2414, 0.95);
       g.fillCircle(24, 24, 20);
-      g.lineStyle(2, 0xfb923c, 0.75);
+      g.lineStyle(1.8, 0xea580c, 0.65);
       g.strokeCircle(24, 24, 20);
-      g.fillStyle(0xfdba74, 0.25);
+      g.fillStyle(0xfdba74, 0.18);
       g.fillCircle(17, 16, 7);
-      g.fillStyle(0x431407, 0.6);
+      g.fillStyle(0x290d07, 0.65);
       g.fillCircle(30, 30, 10);
       g.generateTexture('moving-rock-tex', 48, 48);
       g.destroy();
     }
 
-    // 5. Ενεργειακός κρύσταλλος (δεν σπάει εύκολα — ιδανική χρήση ασπίδας / ελιγμών)
+    // 5. Ενεργειακός κρύσταλλος (ελιγμός ή ασπίδα)
     if (!this.textures.exists('crystal-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0x6d28d9, 0.25);
+      g.fillStyle(0x4c1d95, 0.22);
       g.fillCircle(26, 26, 23);
-      g.fillStyle(0xa855f7, 0.92);
+      g.fillStyle(0x7e22ce, 0.92);
       g.fillTriangle(26, 5, 43, 26, 9, 26);
       g.fillTriangle(26, 47, 43, 26, 9, 26);
-      g.lineStyle(1.8, 0xe9d5ff, 0.85);
+      g.lineStyle(1.6, 0xd8b4fe, 0.75);
       g.strokeTriangle(26, 5, 43, 26, 9, 26);
       g.strokeTriangle(26, 47, 43, 26, 9, 26);
       g.generateTexture('crystal-tex', 52, 52);
       g.destroy();
     }
 
-    // 6. Πλούσια υφή νεφελώματος
+    // 6. Πλούσιο νέφωμα
     if (!this.textures.exists('nebula-rich')) {
       const size = 440;
       const center = size / 2;
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       const subClouds = [
-        { ox: 0, oy: 0, maxR: 190, alpha: 0.04 },
-        { ox: -55, oy: -35, maxR: 135, alpha: 0.035 },
-        { ox: 65, oy: 30, maxR: 145, alpha: 0.034 },
-        { ox: -25, oy: 60, maxR: 120, alpha: 0.03 }
+        { ox: 0, oy: 0, maxR: 190, alpha: 0.038 },
+        { ox: -55, oy: -35, maxR: 135, alpha: 0.034 },
+        { ox: 65, oy: 30, maxR: 145, alpha: 0.032 },
+        { ox: -25, oy: 60, maxR: 120, alpha: 0.028 }
       ];
       subClouds.forEach((sc) => {
         for (let r = sc.maxR; r > 10; r -= 14) {
@@ -209,45 +208,43 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 7. Φάρος / Σημείο Α & Β
+    // 7. Σημάδι Α & Β (χωρίς γραμμή διαδρομής)
     if (!this.textures.exists('route-beacon')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0xfbbf24, 0.2);
-      g.fillCircle(24, 24, 21);
-      g.lineStyle(1.8, 0xfde68a, 0.85);
-      g.strokeCircle(24, 24, 13);
-      g.fillStyle(0xf59e0b, 1);
-      g.fillTriangle(24, 8, 35, 24, 13, 24);
-      g.fillTriangle(24, 40, 35, 24, 13, 24);
-      g.fillStyle(0xffffff, 0.95);
-      g.fillCircle(24, 24, 4);
+      g.fillStyle(0xd97706, 0.18);
+      g.fillCircle(24, 24, 20);
+      g.lineStyle(1.6, 0xfcd34d, 0.8);
+      g.strokeCircle(24, 24, 12);
+      g.fillStyle(0xd97706, 1);
+      g.fillTriangle(24, 9, 34, 24, 14, 24);
+      g.fillTriangle(24, 39, 34, 24, 14, 24);
+      g.fillStyle(0xfef3c7, 0.95);
+      g.fillCircle(24, 24, 3.5);
       g.generateTexture('route-beacon', 48, 48);
       g.destroy();
     }
 
-    // 8. Στόχος Β (Κυψέλη / Κάψουλα)
     if (!this.textures.exists('target-b-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0x10b981, 0.22);
-      g.fillCircle(28, 28, 25);
-      g.lineStyle(2, 0x34d399, 0.9);
-      g.strokeCircle(28, 28, 16);
-      g.fillStyle(0x059669, 1);
-      g.fillCircle(28, 28, 10);
-      g.fillStyle(0xecfdf5, 0.95);
-      g.fillCircle(28, 28, 4.5);
+      g.fillStyle(0x059669, 0.2);
+      g.fillCircle(28, 28, 24);
+      g.lineStyle(1.8, 0x34d399, 0.85);
+      g.strokeCircle(28, 28, 15);
+      g.fillStyle(0x047857, 1);
+      g.fillCircle(28, 28, 9);
+      g.fillStyle(0xd1fae5, 0.95);
+      g.fillCircle(28, 28, 4);
       g.generateTexture('target-b-tex', 56, 56);
       g.destroy();
     }
 
-    // 9. Λαμπερό αστέρι & σωματίδιο
     if (!this.textures.exists('star-flare')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0xffffff, 0.95);
-      g.fillCircle(12, 12, 2.2);
-      g.lineStyle(1, 0xfef9c3, 0.55);
-      g.lineBetween(4, 12, 20, 12);
-      g.lineBetween(12, 4, 12, 20);
+      g.fillStyle(0xffffff, 0.9);
+      g.fillCircle(12, 12, 2);
+      g.lineStyle(1, 0xfef9c3, 0.45);
+      g.lineBetween(5, 12, 19, 12);
+      g.lineBetween(12, 5, 12, 19);
       g.generateTexture('star-flare', 24, 24);
       g.destroy();
     }
@@ -262,60 +259,60 @@ class MainScene extends Phaser.Scene {
   }
 
   createAtmosphere() {
-    this.add.rectangle(this.worldW / 2, this.worldH / 2, this.worldW, this.worldH, 0x040711);
+    this.add.rectangle(this.worldW / 2, this.worldH / 2, this.worldW, this.worldH, 0x03060d);
 
     for (let i = 0; i < 320; i++) {
       const star = this.add.circle(
         Phaser.Math.Between(0, this.worldW),
         Phaser.Math.Between(0, this.worldH),
-        Phaser.Math.FloatBetween(0.6, 1.7),
-        0xe2e8f0,
-        Phaser.Math.FloatBetween(0.18, 0.7)
+        Phaser.Math.FloatBetween(0.6, 1.6),
+        0xcbd5e1,
+        Phaser.Math.FloatBetween(0.16, 0.62)
       );
       star.setScrollFactor(0.25);
     }
 
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 20; i++) {
       const flare = this.add.image(
-        Phaser.Math.Between(100, this.worldW - 100),
-        Phaser.Math.Between(100, this.worldH - 100),
+        Phaser.Math.Between(120, this.worldW - 120),
+        Phaser.Math.Between(120, this.worldH - 120),
         'star-flare'
       );
-      flare.setScale(Phaser.Math.FloatBetween(0.55, 1.1));
-      flare.setAlpha(Phaser.Math.FloatBetween(0.35, 0.78));
+      flare.setScale(Phaser.Math.FloatBetween(0.5, 0.95));
+      flare.setAlpha(Phaser.Math.FloatBetween(0.28, 0.65));
       flare.setScrollFactor(0.45);
     }
 
     const clusters = [
-      { x: 750, y: 480, tints: [0x1d4ed8, 0x0284c7, 0x312e81], scale: 1.5 },
-      { x: 1320, y: 740, tints: [0x6d28d9, 0x9333ea, 0x1e3a8a], scale: 1.75 },
-      { x: 1680, y: 980, tints: [0xb45309, 0xd97706, 0x7c2d12], scale: 1.6 },
-      { x: 1450, y: 1360, tints: [0x0f766e, 0x047857, 0x1e40af], scale: 1.75 },
-      { x: 2050, y: 1420, tints: [0x4f46e5, 0x7e22ce, 0x0369a1], scale: 1.85 }
+      { x: 780, y: 560, tints: [0x172554, 0x1e3a8a, 0x0f172a], scale: 1.7 },
+      { x: 1360, y: 860, tints: [0x3b0764, 0x1e3a8a, 0x134e4a], scale: 1.9 },
+      { x: 1840, y: 1100, tints: [0x451a03, 0x312e81, 0x0f172a], scale: 1.75 },
+      { x: 1450, y: 1420, tints: [0x115e59, 0x1e1b4b, 0x090d16], scale: 1.85 },
+      { x: 2100, y: 740, tints: [0x312e81, 0x4c1d95, 0x0f172a], scale: 1.9 }
     ];
 
     clusters.forEach((cluster) => {
       cluster.tints.forEach((tint, idx) => {
         const cloud = this.add.image(
-          cluster.x + (idx - 1) * 140,
-          cluster.y + (idx % 2 === 0 ? -50 : 60),
+          cluster.x + (idx - 1) * 150,
+          cluster.y + (idx % 2 === 0 ? -55 : 65),
           'nebula-rich'
         );
         cloud.setTint(tint);
-        cloud.setScale(cluster.scale + idx * 0.2);
-        cloud.setRotation(idx * 1.1);
+        cloud.setScale(cluster.scale + idx * 0.22);
+        cloud.setRotation(idx * 1.15);
         cloud.setAlpha(0.85);
-        cloud.setScrollFactor(0.52 + idx * 0.12);
+        cloud.setScrollFactor(0.5 + idx * 0.12);
       });
     });
 
-    for (let i = 0; i < 210; i++) {
+    for (let i = 0; i < 200; i++) {
       this.add.circle(
         Phaser.Math.Between(0, this.worldW),
         Phaser.Math.Between(0, this.worldH),
-        Phaser.Math.FloatBetween(0.9, 2.2),
+        Phaser.Math.FloatBetween(0.8, 2.0),
         0xfef3c7,
-        Phaser.Math.FloatBetween(0.2, 0.78)
+        Phaser.Math.FloatBetween(0.16, 0.65)
       );
     }
   }
@@ -328,7 +325,7 @@ class MainScene extends Phaser.Scene {
       const halo = this.add.image(p.x, p.y, 'nebula-rich');
       halo.setTint(p.color);
       halo.setScale(0.75);
-      halo.setAlpha(0.85);
+      halo.setAlpha(0.75);
 
       const texKey = `planet-tex-${p.id}`;
       if (!this.textures.exists(texKey)) {
@@ -338,26 +335,21 @@ class MainScene extends Phaser.Scene {
         const g = this.make.graphics({ x: 0, y: 0, add: false });
 
         if (idx === 0) {
-          g.lineStyle(5, 0xe0f2fe, 0.32);
+          g.lineStyle(4, 0x94a3b8, 0.25);
           g.strokeEllipse(c, c, 134, 34);
-          g.lineStyle(2, 0xfde68a, 0.25);
-          g.strokeEllipse(c, c, 146, 40);
         }
 
-        g.fillStyle(p.color, 0.96);
+        g.fillStyle(p.color, 0.92);
         g.fillCircle(c, c, radius);
 
-        g.fillStyle(0xffffff, 0.16);
+        g.fillStyle(0xffffff, 0.12);
         g.fillEllipse(c - 10, c - 15, 36, 13);
         g.fillEllipse(c + 12, c + 9, 28, 11);
 
-        g.fillStyle(0x0f172a, 0.22);
-        g.fillEllipse(c - 4, c + 18, 32, 9);
-
-        g.fillStyle(0x040812, 0.38);
+        g.fillStyle(0x03060d, 0.45);
         g.fillCircle(c + 13, c + 11, radius * 0.92);
 
-        g.lineStyle(2, 0xffffff, 0.25);
+        g.lineStyle(1.5, 0xe2e8f0, 0.18);
         g.strokeCircle(c, c, radius - 1);
 
         g.generateTexture(texKey, size, size);
@@ -368,10 +360,10 @@ class MainScene extends Phaser.Scene {
       this.planetSprites.push(planetImg);
 
       this.add.text(p.x, p.y + 68, p.name, {
-        fontSize: '14px',
-        color: '#f8fafc',
-        backgroundColor: 'rgba(9,15,30,0.85)',
-        padding: { x: 8, y: 4 }
+        fontSize: '12px',
+        color: '#cbd5e1',
+        backgroundColor: 'rgba(7,12,24,0.82)',
+        padding: { x: 7, y: 3 }
       }).setOrigin(0.5);
 
       this.planetZones.push({ data: p, x: p.x, y: p.y, radius: 102 });
@@ -379,21 +371,23 @@ class MainScene extends Phaser.Scene {
   }
 
   createStageVisuals() {
-    this.stageGfx = this.add.graphics();
+    // Κεντρικός / κυρίαρχος πλανήτης του τομέα (η πίστα χτίζεται γύρω από αυτόν)
+    this.dominantPlanetGfx = this.add.graphics().setDepth(2);
+
     this.pointASprite = this.add.image(0, 0, 'route-beacon').setDepth(5);
     this.pointALabel = this.add.text(0, 0, '', {
-      fontSize: '12px',
-      color: '#fde68a',
-      backgroundColor: 'rgba(9,15,30,0.82)',
-      padding: { x: 7, y: 3 }
+      fontSize: '11px',
+      color: '#fcd34d',
+      backgroundColor: 'rgba(7,12,24,0.84)',
+      padding: { x: 6, y: 2 }
     }).setOrigin(0.5).setDepth(6);
 
     this.pointBSprite = this.add.image(0, 0, 'target-b-tex').setDepth(5);
     this.pointBLabel = this.add.text(0, 0, '', {
-      fontSize: '12px',
+      fontSize: '11px',
       color: '#6ee7b7',
-      backgroundColor: 'rgba(9,15,30,0.82)',
-      padding: { x: 7, y: 3 }
+      backgroundColor: 'rgba(7,12,24,0.84)',
+      padding: { x: 6, y: 2 }
     }).setOrigin(0.5).setDepth(6);
 
     this.thrusterParticles = this.add.particles(0, 0, 'spark-tex', {
@@ -417,20 +411,20 @@ class MainScene extends Phaser.Scene {
     this.headlight = this.add.image(0, 0, 'headlight-cone').setOrigin(0, 0.5).setDepth(6);
     this.headlight.setVisible(this.headlightsOn);
 
-    this.ship = this.physics.add.image(620, 420, 'argo-ship').setDepth(8);
+    this.ship = this.physics.add.image(620, 460, 'argo-ship').setDepth(8);
     this.ship.setDamping(true);
     this.ship.setDrag(0.95);
     this.ship.setMaxVelocity(this.cruiseMaxSpeed);
     this.ship.setCollideWorldBounds(true);
 
-    this.shieldGraphic = this.add.circle(0, 0, 40, 0x38bdf8, 0.24).setDepth(9);
-    this.shieldGraphic.setStrokeStyle(2, 0x7dd3fc, 0.95);
+    this.shieldGraphic = this.add.circle(0, 0, 40, 0x38bdf8, 0.22).setDepth(9);
+    this.shieldGraphic.setStrokeStyle(2, 0x7dd3fc, 0.92);
     this.shieldGraphic.setVisible(false);
 
     this.promptText = this.add.text(0, 0, '', {
-      fontSize: '13px',
-      color: '#fde68a',
-      backgroundColor: 'rgba(9,15,30,0.92)',
+      fontSize: '12px',
+      color: '#fcd34d',
+      backgroundColor: 'rgba(7,12,24,0.92)',
       padding: { x: 8, y: 4 }
     }).setOrigin(0.5).setVisible(false).setDepth(12);
   }
@@ -454,102 +448,96 @@ class MainScene extends Phaser.Scene {
     this.ship.setAcceleration(0, 0);
 
     this.pointASprite.setPosition(stage.pointA.x, stage.pointA.y);
-    this.pointALabel.setPosition(stage.pointA.x, stage.pointA.y + 32);
+    this.pointALabel.setPosition(stage.pointA.x, stage.pointA.y + 30);
     this.pointALabel.setText(stage.pointA.label);
 
     this.pointBSprite.setPosition(stage.pointB.x, stage.pointB.y).setVisible(true);
-    this.pointBLabel.setPosition(stage.pointB.x, stage.pointB.y + 34);
-    this.pointBLabel.setText(`${stage.pointB.label} (${stage.pickupLabel})`);
+    this.pointBLabel.setPosition(stage.pointB.x, stage.pointB.y + 32);
+    this.pointBLabel.setText(stage.pointB.label);
 
-    // Καμπύλη διαδρομή Α -> Β με ενδιάμεσο σημείο ελιγμού
-    const midX = (stage.pointA.x + stage.pointB.x) * 0.5 + (stage.stageNum === 1 ? -140 : 120);
-    const midY = (stage.pointA.y + stage.pointB.y) * 0.5 + (stage.stageNum === 1 ? 120 : -110);
-    this.routeNodes = [
-      { x: stage.pointA.x, y: stage.pointA.y },
-      { x: midX, y: midY },
-      { x: stage.pointB.x, y: stage.pointB.y }
-    ];
-
-    this.drawStagePath();
+    this.drawDominantPlanet(stage.dominantPlanet);
     this.clearObstacles();
-    this.spawnStageObstacles(stage);
+    this.spawnNaturalField(stage);
     this.updateMissionHud();
   }
 
-  drawStagePath() {
-    const g = this.stageGfx;
+  drawDominantPlanet(dp) {
+    const g = this.dominantPlanetGfx;
     g.clear();
+    if (!dp) return;
 
-    const curve = new Phaser.Curves.Spline(this.routeNodes);
-    const points = curve.getPoints(48);
+    // Ατμοσφαιρική άλως γύρω από τον κυρίαρχο πλανήτη
+    g.fillStyle(dp.color, 0.12);
+    g.fillCircle(dp.x, dp.y, dp.radius * 1.45);
 
-    // Απαλός φωτεινός διάδρομος διαδρομής
-    g.lineStyle(22, 0x38bdf8, 0.055);
-    g.strokePoints(points, false);
-
-    // Κεντρικό μονοπάτι πλοήγησης
-    g.lineStyle(2, 0xfde68a, 0.35);
-    g.strokePoints(points, false);
-
-    // Σημεία καθοδήγησης κατά μήκος της καμπύλης
-    for (let i = 3; i < points.length - 3; i += 5) {
-      g.fillStyle(0xfef08a, 0.45);
-      g.fillCircle(points[i].x, points[i].y, 2.5);
+    if (dp.ring) {
+      g.lineStyle(10, 0x94a3b8, 0.14);
+      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.1, dp.radius * 1.15);
+      g.lineStyle(3, 0xd97706, 0.18);
+      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.45, dp.radius * 1.3);
     }
+
+    // Σώμα πλανήτη
+    g.fillStyle(dp.color, 0.85);
+    g.fillCircle(dp.x, dp.y, dp.radius);
+
+    // Σκοτεινή πλευρά για βάθος
+    g.fillStyle(0x03060d, 0.48);
+    g.fillCircle(dp.x + dp.radius * 0.25, dp.y + dp.radius * 0.22, dp.radius * 0.92);
+
+    // Απαλό περίγραμμα ατμόσφαιρας
+    g.lineStyle(2, 0xe2e8f0, 0.16);
+    g.strokeCircle(dp.x, dp.y, dp.radius);
   }
 
-  spawnStageObstacles(stage) {
-    const curve = new Phaser.Curves.Spline(this.routeNodes);
+  spawnNaturalField(stage) {
+    const dp = stage.dominantPlanet;
 
-    // 1. Εύθραυστοι αστεροειδείς (σπάνε με λέιζερ)
+    // Δημιουργούμε φυσική κατανομή εμποδίων γύρω από τον πλανήτη & ανάμεσα στα σημεία Α και Β (χωρίς γραμμή-οδηγό)
     for (let i = 0; i < stage.breakableCount; i++) {
-      const t = Phaser.Math.FloatBetween(0.18, 0.85);
-      const pt = curve.getPoint(t);
-      const offsetAngle = Phaser.Math.FloatBetween(-Math.PI, Math.PI);
-      const offsetDist = Phaser.Math.FloatBetween(0, 140);
-      const x = Phaser.Math.Clamp(pt.x + Math.cos(offsetAngle) * offsetDist, 140, this.worldW - 140);
-      const y = Phaser.Math.Clamp(pt.y + Math.sin(offsetAngle) * offsetDist, 140, this.worldH - 140);
+      const angle = (i / stage.breakableCount) * Math.PI * 2 + Phaser.Math.FloatBetween(-0.25, 0.25);
+      const dist = dp.radius + Phaser.Math.Between(95, 420);
+      const x = Phaser.Math.Clamp(dp.x + Math.cos(angle) * dist, 150, this.worldW - 150);
+      const y = Phaser.Math.Clamp(dp.y + Math.sin(angle) * dist, 150, this.worldH - 150);
 
-      if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 180) continue;
-      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 170) continue;
+      if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 190) continue;
+      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 180) continue;
 
       const sprite = this.physics.add.image(x, y, 'asteroid-tex').setDepth(6);
-      sprite.setScale(Phaser.Math.FloatBetween(0.8, 1.45));
-      sprite.setAngularVelocity(Phaser.Math.Between(-20, 20));
+      sprite.setScale(Phaser.Math.FloatBetween(0.8, 1.5));
+      sprite.setAngularVelocity(Phaser.Math.Between(-18, 18));
       this.obstacles.push({ sprite, kind: 'breakable', baseX: x, baseY: y, phase: 0, speed: 0 });
     }
 
-    // 2. Κινούμενα εμπόδια (ταλαντώνονται κάθετα ή κυκλικά στο πέρασμα)
     for (let i = 0; i < stage.movingCount; i++) {
-      const t = (i + 1) / (stage.movingCount + 1);
-      const pt = curve.getPoint(t);
-      const x = Phaser.Math.Clamp(pt.x + Phaser.Math.Between(-90, 90), 160, this.worldW - 160);
-      const y = Phaser.Math.Clamp(pt.y + Phaser.Math.Between(-90, 90), 160, this.worldH - 160);
+      const angle = (i / stage.movingCount) * Math.PI * 2 + 0.4;
+      const dist = dp.radius + Phaser.Math.Between(140, 360);
+      const x = Phaser.Math.Clamp(dp.x + Math.cos(angle) * dist, 170, this.worldW - 170);
+      const y = Phaser.Math.Clamp(dp.y + Math.sin(angle) * dist, 170, this.worldH - 170);
 
-      if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 200) continue;
-      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 180) continue;
+      if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 210) continue;
+      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 190) continue;
 
       const sprite = this.physics.add.image(x, y, 'moving-rock-tex').setDepth(6);
-      sprite.setScale(Phaser.Math.FloatBetween(0.85, 1.2));
+      sprite.setScale(Phaser.Math.FloatBetween(0.85, 1.25));
       this.obstacles.push({
         sprite,
         kind: 'moving',
         baseX: x,
         baseY: y,
-        phase: i * 1.15,
-        speed: 0.0016 + stage.stageNum * 0.0004
+        phase: i * 1.1,
+        speed: 0.0014 + stage.stageNum * 0.00035
       });
     }
 
-    // 3. Ενεργειακοί κρύσταλλοι (απαιτούν ελιγμό ή ασπίδα)
     for (let i = 0; i < stage.crystalCount; i++) {
-      const t = Phaser.Math.FloatBetween(0.25, 0.85);
-      const pt = curve.getPoint(t);
-      const x = Phaser.Math.Clamp(pt.x + Phaser.Math.Between(-130, 130), 160, this.worldW - 160);
-      const y = Phaser.Math.Clamp(pt.y + Phaser.Math.Between(-130, 130), 160, this.worldH - 160);
+      const angle = (i / stage.crystalCount) * Math.PI * 2 + 0.85;
+      const dist = dp.radius + Phaser.Math.Between(120, 460);
+      const x = Phaser.Math.Clamp(dp.x + Math.cos(angle) * dist, 170, this.worldW - 170);
+      const y = Phaser.Math.Clamp(dp.y + Math.sin(angle) * dist, 170, this.worldH - 170);
 
       if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 210) continue;
-      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 170) continue;
+      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 180) continue;
 
       const sprite = this.physics.add.image(x, y, 'crystal-tex').setDepth(6);
       sprite.setScale(Phaser.Math.FloatBetween(0.85, 1.25));
@@ -565,19 +553,19 @@ class MainScene extends Phaser.Scene {
 
     if (badgeEl) badgeEl.textContent = stage.name;
     if (objEl) {
-      if (this.missionPhase === 'TO_B') objEl.textContent = `Στόχος: ${stage.objective}`;
-      else if (this.missionPhase === 'TO_A') objEl.textContent = `Στόχος: ${stage.returnText}`;
-      else objEl.textContent = `Στόχος: ${stage.completeText}`;
+      if (this.missionPhase === 'TO_B') objEl.textContent = stage.objective;
+      else if (this.missionPhase === 'TO_A') objEl.textContent = stage.returnText;
+      else objEl.textContent = stage.completeText;
     }
 
     if (statusEl) {
       const phaseLabel =
         this.missionPhase === 'TO_B'
-          ? 'Φάση 1/2: Προς Σημείο Β'
+          ? 'Πορεία: Προς Σήμα Β'
           : this.missionPhase === 'TO_A'
-            ? 'Φάση 2/2: Επιστροφή στο Σημείο Α'
-            : 'Ολοκληρώθηκε!';
-      statusEl.textContent = `${phaseLabel} • Ζωή: ${Math.max(0, this.hull)}/${this.maxHull}`;
+            ? 'Πορεία: Επιστροφή στο Σημείο Α'
+            : 'Κατάσταση: Ολοκληρώθηκε';
+      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, this.hull)}%`;
     }
   }
 
@@ -600,37 +588,31 @@ class MainScene extends Phaser.Scene {
     const g = this.radarGraphics;
     g.clear();
 
-    g.fillStyle(0x090f1e, 0.86);
-    g.lineStyle(1.5, 0xfbbf24, 0.45);
+    g.fillStyle(0x070c18, 0.88);
+    g.lineStyle(1.2, 0xd97706, 0.4);
     g.fillRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
     g.strokeRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
 
-    if (this.routeNodes.length > 1) {
-      g.lineStyle(1, 0xfde68a, 0.35);
-      for (let i = 0; i < this.routeNodes.length - 1; i++) {
-        const a = this.routeNodes[i];
-        const b = this.routeNodes[i + 1];
-        g.lineBetween(
-          this.radarX + (a.x / this.worldW) * this.radarW,
-          this.radarY + (a.y / this.worldH) * this.radarH,
-          this.radarX + (b.x / this.worldW) * this.radarW,
-          this.radarY + (b.y / this.worldH) * this.radarH
-        );
-      }
-    }
-
     const stage = this.stages[this.currentStageIndex];
     if (stage) {
+      if (stage.dominantPlanet) {
+        const dx = this.radarX + (stage.dominantPlanet.x / this.worldW) * this.radarW;
+        const dy = this.radarY + (stage.dominantPlanet.y / this.worldH) * this.radarH;
+        const dr = (stage.dominantPlanet.radius / this.worldW) * this.radarW;
+        g.fillStyle(stage.dominantPlanet.color, 0.55);
+        g.fillCircle(dx, dy, Math.max(4, dr));
+      }
+
       const ax = this.radarX + (stage.pointA.x / this.worldW) * this.radarW;
       const ay = this.radarY + (stage.pointA.y / this.worldH) * this.radarH;
       g.fillStyle(0xfbbf24, 1);
-      g.fillCircle(ax, ay, 3.5);
+      g.fillCircle(ax, ay, 3.2);
 
       if (this.missionPhase === 'TO_B') {
         const bx = this.radarX + (stage.pointB.x / this.worldW) * this.radarW;
         const by = this.radarY + (stage.pointB.y / this.worldH) * this.radarH;
         g.fillStyle(0x34d399, 1);
-        g.fillCircle(bx, by, 4);
+        g.fillCircle(bx, by, 3.8);
       }
     }
 
@@ -639,20 +621,20 @@ class MainScene extends Phaser.Scene {
     const vy = this.radarY + (cam.scrollY / this.worldH) * this.radarH;
     const vw = (cam.width / this.worldW) * this.radarW;
     const vh = (cam.height / this.worldH) * this.radarH;
-    g.lineStyle(1, 0x94a3b8, 0.45);
+    g.lineStyle(1, 0x94a3b8, 0.4);
     g.strokeRect(vx, vy, vw, vh);
 
     this.planetZones.forEach((zone) => {
       const px = this.radarX + (zone.x / this.worldW) * this.radarW;
       const py = this.radarY + (zone.y / this.worldH) * this.radarH;
-      g.fillStyle(zone.data.color, 0.85);
-      g.fillCircle(px, py, 3.5);
+      g.fillStyle(zone.data.color, 0.8);
+      g.fillCircle(px, py, 3);
     });
 
     const sx = this.radarX + (this.ship.x / this.worldW) * this.radarW;
     const sy = this.radarY + (this.ship.y / this.worldH) * this.radarH;
     g.fillStyle(0xffffff, 1);
-    g.fillCircle(sx, sy, 3.4);
+    g.fillCircle(sx, sy, 3.2);
   }
 
   setupControls() {
@@ -696,7 +678,7 @@ class MainScene extends Phaser.Scene {
 
     titleEl.textContent = `🪐 ${planet.name}`;
     challengeEl.textContent = planet.challenge;
-    feedbackEl.textContent = 'Διάλεξε μέλος του πληρώματος (μοχλός/σταυρός + A/X).';
+    feedbackEl.textContent = 'Επίλεξε μέλος πληρώματος (μοχλός/σταυρός + A/X).';
     choicesEl.innerHTML = '';
     this.modalButtons = [];
 
@@ -707,9 +689,9 @@ class MainScene extends Phaser.Scene {
       btn.innerHTML = `<span class="avatar">${char.avatar}</span><span class="name">${char.name}</span><span class="role">${char.role}</span>`;
       btn.addEventListener('click', () => {
         if (planet.bestIds.includes(char.id)) {
-          feedbackEl.textContent = `✅ ${char.name}: ${planet.successText}`;
+          feedbackEl.textContent = `✓ ${char.name}: ${planet.successText}`;
         } else {
-          feedbackEl.textContent = `💡 ${char.name} προσπαθεί, αλλά... ${planet.hintText}`;
+          feedbackEl.textContent = `• ${char.name}: ${planet.hintText}`;
         }
       });
       choicesEl.appendChild(btn);
@@ -860,7 +842,6 @@ class MainScene extends Phaser.Scene {
 
   handleShipObstacleHit(time, ob, shieldOn) {
     if (shieldOn) {
-      // Η ασπίδα απορροφά το χτύπημα και δίνει ώθηση απομάκρυνσης
       this.burstParticles.emitParticleAt(this.ship.x, this.ship.y, 10);
       const angle = Phaser.Math.Angle.Between(ob.sprite.x, ob.sprite.y, this.ship.x, this.ship.y);
       this.ship.setVelocity(Math.cos(angle) * 240, Math.sin(angle) * 240);
@@ -877,7 +858,6 @@ class MainScene extends Phaser.Scene {
     const angle = Phaser.Math.Angle.Between(ob.sprite.x, ob.sprite.y, this.ship.x, this.ship.y);
     this.ship.setVelocity(Math.cos(angle) * 210, Math.sin(angle) * 210);
 
-    // Αν πέσει στο 0 η ζωή, γυρνάει με ασφάλεια στην αρχή της πίστας με ανανεωμένη αντοχή
     if (this.hull <= 0) {
       this.hull = this.maxHull;
       this.loadStage(this.currentStageIndex, true);
@@ -916,7 +896,6 @@ class MainScene extends Phaser.Scene {
       this.pointBSprite.setScale(1 + Math.cos(time * 0.004) * 0.1);
     }
 
-    // Κίνηση κινούμενων εμποδίων & παλμός κρυστάλλων
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
       if (ob.kind === 'moving') {
@@ -935,7 +914,6 @@ class MainScene extends Phaser.Scene {
       return;
     }
 
-    // Επόμενη πίστα με Start (9) ή N
     const nextStageKey = Phaser.Input.Keyboard.JustDown(this.keys.n);
     const nextStagePad = this.isPadButtonJustPressed(pad, 9);
     if (nextStageKey || nextStagePad) {
@@ -1008,7 +986,6 @@ class MainScene extends Phaser.Scene {
     this.shieldGraphic.setPosition(this.ship.x, this.ship.y);
     this.shieldGraphic.setVisible(shieldOn);
 
-    // Λέιζερ πάνω σε εύθραυστα εμπόδια
     this.lasers = this.lasers.filter((bolt) => bolt && bolt.active);
     for (const bolt of this.lasers) {
       for (let i = this.obstacles.length - 1; i >= 0; i--) {
@@ -1024,7 +1001,6 @@ class MainScene extends Phaser.Scene {
       }
     }
 
-    // Σύγκρουση Αργούς με εμπόδια
     for (const ob of this.obstacles) {
       if (!ob || !ob.sprite || !ob.sprite.active) continue;
       const hitRadius = 24 * ob.sprite.scaleX + (shieldOn ? 16 : 6);
@@ -1036,7 +1012,6 @@ class MainScene extends Phaser.Scene {
 
     this.checkMissionProgress(this.stages[this.currentStageIndex]);
 
-    // Προσέγγιση σε πλανήτη
     let nearbyPlanet = null;
     for (const zone of this.planetZones) {
       if (Phaser.Math.Distance.Between(this.ship.x, this.ship.y, zone.x, zone.y) <= zone.radius) {
@@ -1047,7 +1022,7 @@ class MainScene extends Phaser.Scene {
 
     if (nearbyPlanet) {
       this.promptText.setPosition(this.ship.x, this.ship.y - 52);
-      this.promptText.setText(`Πάτα [Y/Triangle] ή [E] για ${nearbyPlanet.name}`);
+      this.promptText.setText(`[Y/Triangle] ή [E] — ${nearbyPlanet.name}`);
       this.promptText.setVisible(true);
 
       const interactKey = Phaser.Input.Keyboard.JustDown(this.keys.e);
@@ -1069,7 +1044,7 @@ new Phaser.Game({
   parent: 'game-container',
   width: window.innerWidth,
   height: window.innerHeight,
-  backgroundColor: '#040711',
+  backgroundColor: '#03060d',
   physics: {
     default: 'arcade',
     arcade: { debug: false }

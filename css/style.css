@@ -5,8 +5,8 @@
 }
 
 body {
-  background: #040711;
-  color: #f8fafc;
+  background: #03060d;
+  color: #e2e8f0;
   font-family: system-ui, -apple-system, sans-serif;
   overflow: hidden;
   width: 100vw;
@@ -26,67 +26,68 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 7px;
   pointer-events: none;
   z-index: 10;
 }
 
 #hud-title {
-  background: rgba(9, 15, 30, 0.88);
-  border: 1px solid rgba(251, 191, 36, 0.5);
-  padding: 7px 14px;
-  border-radius: 10px;
+  background: rgba(7, 12, 24, 0.86);
+  border: 1px solid rgba(217, 167, 74, 0.35);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
   font-weight: 700;
-  color: #fde68a;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  color: #fcd34d;
 }
 
 #mission-card {
-  background: rgba(11, 19, 38, 0.9);
-  border: 1px solid rgba(56, 189, 248, 0.42);
-  border-left: 4px solid #f59e0b;
-  padding: 10px 14px;
-  border-radius: 12px;
-  max-width: 520px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  background: rgba(8, 14, 28, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-left: 3px solid #d97706;
+  padding: 9px 13px;
+  border-radius: 10px;
+  max-width: 500px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
 }
 
 #stage-badge {
-  display: inline-block;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: #fbbf24;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 #mission-objective {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: #f8fafc;
-  margin-bottom: 4px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #f1f5f9;
+  margin-bottom: 3px;
+  line-height: 1.35;
 }
 
 #mission-status {
-  font-size: 0.82rem;
-  color: #cbd5e1;
+  font-size: 0.78rem;
+  color: #94a3b8;
 }
 
 #hud-controls,
 #gamepad-status {
-  background: rgba(9, 15, 30, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  padding: 6px 11px;
-  border-radius: 10px;
-  font-size: 0.78rem;
-  color: #cbd5e1;
+  background: rgba(7, 12, 24, 0.76);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  color: #94a3b8;
 }
 
 #mission-modal {
   position: fixed;
   inset: 0;
-  background: rgba(2, 6, 16, 0.82);
+  background: rgba(2, 5, 12, 0.84);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,20 +101,21 @@ body {
 
 .modal-card {
   width: min(720px, 100%);
-  background: linear-gradient(180deg, #111c36 0%, #091020 100%);
-  border: 1px solid rgba(251, 191, 36, 0.48);
-  border-radius: 16px;
+  background: linear-gradient(180deg, #0d1629 0%, #070c18 100%);
+  border: 1px solid rgba(217, 167, 74, 0.38);
+  border-radius: 14px;
   padding: 22px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
 }
 
 .modal-card h2 {
-  color: #fde68a;
+  color: #fcd34d;
   margin-bottom: 8px;
+  font-size: 1.2rem;
 }
 
 .modal-card p {
-  color: #e2e8f0;
+  color: #cbd5e1;
   margin-bottom: 16px;
   line-height: 1.5;
 }
@@ -126,10 +128,10 @@ body {
 }
 
 .crew-btn {
-  background: rgba(25, 36, 58, 0.9);
-  border: 2px solid rgba(148, 163, 184, 0.28);
-  color: #f8fafc;
-  border-radius: 12px;
+  background: rgba(17, 27, 46, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.24);
+  color: #f1f5f9;
+  border-radius: 10px;
   padding: 10px;
   cursor: pointer;
   text-align: left;
@@ -140,23 +142,23 @@ body {
 .crew-btn.gamepad-selected {
   transform: translateY(-2px);
   border-color: #fbbf24;
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.28);
-  background: #223452;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.24);
+  background: #1a2a47;
 }
 
 .crew-btn .avatar {
-  font-size: 1.45rem;
+  font-size: 1.4rem;
   display: block;
   margin-bottom: 4px;
 }
 
 .crew-btn .name {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .crew-btn .role {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: #94a3b8;
 }
 
@@ -164,23 +166,24 @@ body {
   min-height: 44px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(13, 21, 38, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(9, 15, 28, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.16);
   margin-bottom: 14px;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  color: #e2e8f0;
 }
 
 #close-modal-btn {
-  background: #f59e0b;
-  color: #0f172a;
+  background: #d97706;
+  color: #070c18;
   font-weight: 700;
-  border: 2px solid transparent;
+  border: 1.5px solid transparent;
   border-radius: 10px;
   padding: 10px 16px;
   cursor: pointer;
 }
 
 #close-modal-btn.gamepad-selected {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45);
+  border-color: #f8fafc;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.4);
 }
