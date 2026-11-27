@@ -5,7 +5,7 @@
 }
 
 body {
-  background: #070b16;
+  background: #050914;
   color: #f8fafc;
   font-family: system-ui, -apple-system, sans-serif;
   overflow: hidden;
@@ -22,38 +22,38 @@ body {
   position: fixed;
   top: 14px;
   left: 14px;
-  right: 14px;
+  right: 190px;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   gap: 8px;
   pointer-events: none;
   z-index: 10;
 }
 
 #hud-title {
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(10, 17, 34, 0.85);
+  border: 1px solid rgba(251, 191, 36, 0.45);
   padding: 8px 14px;
   border-radius: 10px;
   font-weight: 700;
   color: #fde68a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 #hud-controls,
 #gamepad-status {
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(10, 17, 34, 0.78);
   border: 1px solid rgba(148, 163, 184, 0.25);
   padding: 8px 12px;
   border-radius: 10px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: #cbd5e1;
 }
 
 #mission-modal {
   position: fixed;
   inset: 0;
-  background: rgba(3, 7, 18, 0.75);
+  background: rgba(3, 7, 18, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -66,12 +66,12 @@ body {
 }
 
 .modal-card {
-  width: min(680px, 100%);
-  background: #0f172a;
+  width: min(720px, 100%);
+  background: linear-gradient(180deg, #111b33 0%, #0b1224 100%);
   border: 1px solid rgba(251, 191, 36, 0.45);
   border-radius: 16px;
   padding: 22px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
 }
 
 .modal-card h2 {
@@ -87,29 +87,32 @@ body {
 
 #crew-choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
   margin-bottom: 16px;
 }
 
 .crew-btn {
-  background: #1e293b;
-  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.85);
+  border: 2px solid rgba(148, 163, 184, 0.28);
   color: #f8fafc;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 10px;
   cursor: pointer;
   text-align: left;
-  transition: transform 0.12s ease, border-color 0.12s ease;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
-.crew-btn:hover {
+.crew-btn:hover,
+.crew-btn.gamepad-selected {
   transform: translateY(-2px);
   border-color: #fbbf24;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.28);
+  background: #243552;
 }
 
 .crew-btn .avatar {
-  font-size: 1.4rem;
+  font-size: 1.45rem;
   display: block;
   margin-bottom: 4px;
 }
@@ -128,7 +131,8 @@ body {
   min-height: 44px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(30, 41, 59, 0.7);
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.18);
   margin-bottom: 14px;
   font-size: 0.95rem;
 }
@@ -137,8 +141,13 @@ body {
   background: #f59e0b;
   color: #0f172a;
   font-weight: 700;
-  border: none;
+  border: 2px solid transparent;
   border-radius: 10px;
   padding: 10px 16px;
   cursor: pointer;
+}
+
+#close-modal-btn.gamepad-selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45);
 }
