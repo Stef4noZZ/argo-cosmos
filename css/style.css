@@ -187,3 +187,55 @@ body {
   border-color: #f8fafc;
   box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.4);
 }
+
+#sector-map-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 5, 12, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 18;
+  padding: 16px;
+}
+
+#sector-map-overlay.hidden {
+  display: none;
+}
+
+.sector-map-card {
+  width: min(800px, 96vw);
+  background: linear-gradient(180deg, #0c1528 0%, #060b16 100%);
+  border: 1px solid rgba(217, 167, 74, 0.42);
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+}
+
+.sector-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+}
+
+#sector-map-title {
+  color: #fcd34d;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+#sector-map-hint {
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+
+#sector-map-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #03060d;
+}

@@ -18,9 +18,19 @@
       <div id="mission-status"></div>
     </div>
     <div id="hud-controls">
-      Gamepad: Μοχλός/Σταυρός • A/X: Λέιζερ/Επιλογή • B/Circle: Ασπίδα/Πίσω • X/Square: Boost • Y/Triangle: Επαφή • RB: Φώτα • Start: Επόμενη Πίστα | Πλήκτρα: WASD/Βέλη, Space, Shift, C, E, L, N, 1-4
+      Gamepad: Μοχλός/Σταυρός • A/X: Λέιζερ/Επιλογή • B/Circle: Ασπίδα/Πίσω • X/Square: Boost • Y/Triangle: Επαφή • RB: Φώτα • Select: Χάρτης • Start: Επόμενη Πίστα | Πλήκτρα: WASD/Βέλη, Space, Shift, C, E, L, M, N, 1-4
     </div>
     <div id="gamepad-status">Χειριστήριο: Αναμονή σύνδεσης</div>
+  </div>
+
+  <div id="sector-map-overlay" class="hidden">
+    <div class="sector-map-card">
+      <div class="sector-map-header">
+        <span id="sector-map-title">ΧΑΡΤΗΣ ΤΟΜΕΑ</span>
+        <span id="sector-map-hint">[M] ή [Select / B] για κλείσιμο</span>
+      </div>
+      <canvas id="sector-map-canvas" width="760" height="570"></canvas>
+    </div>
   </div>
 
   <div id="mission-modal" class="hidden">
