@@ -11,16 +11,45 @@
   <div id="game-container"></div>
 
   <div id="hud">
-    <div id="hud-title">ΑΡΓΩ // ΤΟΜΕΑΣ ΟΜΙΧΛΗΣ</div>
-    <div id="mission-card">
-      <div id="stage-badge">ΠΙΣΤΑ 1 / 4</div>
-      <div id="mission-objective"></div>
-      <div id="mission-status"></div>
+    <div id="hud-top-row">
+      <div id="hud-title">ΑΡΓΩ // ΤΟΜΕΑΣ ΟΜΙΧΛΗΣ</div>
+      <div id="hud-actions">
+        <button id="toggle-mission-btn" class="hud-btn" type="button">Αποστολή [J]</button>
+        <button id="toggle-map-btn" class="hud-btn" type="button">Χάρτης [M]</button>
+      </div>
     </div>
+    <div id="mission-status">Πορεία: Προς Σήμα Β • Σκάφος: 100%</div>
+    <div id="systems-status">Ασπίδα: Έτοιμη • Λέιζερ: Έτοιμο • Boost: Έτοιμο</div>
     <div id="hud-controls">
-      Gamepad: Μοχλός/Σταυρός • A/X: Λέιζερ/Επιλογή • B/Circle: Ασπίδα/Πίσω • X/Square: Boost • Y/Triangle: Επαφή • RB: Φώτα • Select: Χάρτης • Start: Επόμενη Πίστα | Πλήκτρα: WASD/Βέλη, Space, Shift, C, E, L, M, N, 1-4
+      Gamepad: Μοχλός/Σταυρός • A/X: Λέιζερ/Επιλογή • B/Circle: Ασπίδα/Πίσω • X/Square: Boost • Y/Triangle: Επαφή • RB: Φώτα • Select: Χάρτης • Start: Επόμενη Πίστα | Πλήκτρα: WASD/Βέλη, Space, Shift, C, E, L, J, M, N, 1-4
     </div>
     <div id="gamepad-status">Χειριστήριο: Αναμονή σύνδεσης</div>
+  </div>
+
+  <!-- Κεντρική Κάρτα Αποστολής με κουμπί εξόδου πάνω δεξιά -->
+  <div id="mission-modal-overlay" class="hidden">
+    <div id="mission-card" class="center-mission-card">
+      <button id="close-mission-btn" class="card-close-btn" type="button" aria-label="Κλείσιμο αποστολής">&times;</button>
+      <div id="stage-badge">ΠΙΣΤΑ 1 / 4</div>
+      <div id="mission-objective"></div>
+      <div id="mission-card-meta"></div>
+      <div class="mission-card-footer">
+        <button id="resume-mission-btn" class="primary-action-btn" type="button">Συνέχεια Πτήσης</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Οθόνη Επιτυχίας Αποστολής στη μέση -->
+  <div id="stage-complete-overlay" class="hidden">
+    <div class="complete-card">
+      <div id="complete-badge">ΑΠΟΣΤΟΛΗ ΕΠΙΤΥΧΗΣ</div>
+      <h2 id="complete-title">Η Πίστα 1 ολοκληρώθηκε</h2>
+      <p id="complete-summary"></p>
+      <div class="complete-actions">
+        <button id="next-stage-btn" class="primary-action-btn" type="button">Επόμενη Αποστολή</button>
+        <button id="replay-stage-btn" class="secondary-action-btn" type="button">Επανάληψη Πίστας</button>
+      </div>
+    </div>
   </div>
 
   <div id="sector-map-overlay" class="hidden">

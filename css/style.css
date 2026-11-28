@@ -26,14 +26,21 @@ body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 7px;
+  gap: 6px;
   pointer-events: none;
   z-index: 10;
 }
 
+#hud-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 #hud-title {
-  background: rgba(7, 12, 24, 0.86);
-  border: 1px solid rgba(217, 167, 74, 0.35);
+  background: rgba(7, 12, 24, 0.88);
+  border: 1px solid rgba(217, 167, 74, 0.38);
   padding: 6px 12px;
   border-radius: 8px;
   font-size: 0.78rem;
@@ -42,48 +49,229 @@ body {
   color: #fcd34d;
 }
 
-#mission-card {
-  background: rgba(8, 14, 28, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-left: 3px solid #d97706;
-  padding: 9px 13px;
-  border-radius: 10px;
-  max-width: 500px;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+#hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
 }
 
-#stage-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #fbbf24;
-  margin-bottom: 3px;
+.hud-btn {
+  background: rgba(13, 22, 41, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-#mission-objective {
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: #f1f5f9;
-  margin-bottom: 3px;
-  line-height: 1.35;
+.hud-btn:hover {
+  background: #1b2c4c;
+  border-color: #fbbf24;
 }
 
-#mission-status {
-  font-size: 0.78rem;
-  color: #94a3b8;
+#mission-status,
+#systems-status,
+#hud-controls,
+#gamepad-status {
+  background: rgba(7, 12, 24, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  max-width: 560px;
 }
 
 #hud-controls,
 #gamepad-status {
-  background: rgba(7, 12, 24, 0.76);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: #94a3b8;
 }
 
+/* Κεντρική κάρτα αποστολής με κουμπί κλεισίματος πάνω δεξιά */
+#mission-modal-overlay,
+#stage-complete-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 5, 12, 0.74);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 19;
+  padding: 16px;
+}
+
+#mission-modal-overlay.hidden,
+#stage-complete-overlay.hidden {
+  display: none;
+}
+
+.center-mission-card,
+.complete-card {
+  position: relative;
+  width: min(560px, 94vw);
+  background: linear-gradient(180deg, rgba(14, 23, 42, 0.96) 0%, rgba(6, 10, 20, 0.98) 100%);
+  border: 1px solid rgba(217, 167, 74, 0.45);
+  border-left: 4px solid #d97706;
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+}
+
+.card-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-close-btn:hover {
+  border-color: #fbbf24;
+  color: #fcd34d;
+  background: #1e293b;
+}
+
+#stage-badge,
+#complete-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #fbbf24;
+  margin-bottom: 6px;
+}
+
+#complete-badge {
+  color: #34d399;
+}
+
+#mission-objective {
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #f8fafc;
+  line-height: 1.48;
+  margin-bottom: 10px;
+  padding-right: 26px;
+}
+
+#mission-card-meta,
+#complete-summary {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.complete-card h2 {
+  color: #fcd34d;
+  font-size: 1.25rem;
+  margin-bottom: 8px;
+}
+
+.mission-card-footer,
+.complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primary-action-btn {
+  background: #d97706;
+  color: #070c18;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.primary-action-btn:hover {
+  background: #f59e0b;
+}
+
+.secondary-action-btn {
+  background: rgba(17, 27, 46, 0.92);
+  color: #e2e8f0;
+  font-weight: 600;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.secondary-action-btn:hover {
+  border-color: #fbbf24;
+  color: #fcd34d;
+}
+
+/* Χάρτης Τομέα */
+#sector-map-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 5, 12, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 18;
+  padding: 16px;
+}
+
+#sector-map-overlay.hidden {
+  display: none;
+}
+
+.sector-map-card {
+  width: min(800px, 96vw);
+  background: linear-gradient(180deg, #0c1528 0%, #060b16 100%);
+  border: 1px solid rgba(217, 167, 74, 0.42);
+  border-radius: 14px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+}
+
+.sector-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+}
+
+#sector-map-title {
+  color: #fcd34d;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+#sector-map-hint {
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+
+#sector-map-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #03060d;
+}
+
+/* Modal Πλανήτη & Πληρώματος */
 #mission-modal {
   position: fixed;
   inset: 0;
@@ -188,54 +376,14 @@ body {
   box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.4);
 }
 
-#sector-map-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(2, 5, 12, 0.86);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 18;
-  padding: 16px;
-}
+@media (max-width: 720px) {
+  #hud {
+    right: 14px;
+    top: 10px;
+    left: 10px;
+  }
 
-#sector-map-overlay.hidden {
-  display: none;
-}
-
-.sector-map-card {
-  width: min(800px, 96vw);
-  background: linear-gradient(180deg, #0c1528 0%, #060b16 100%);
-  border: 1px solid rgba(217, 167, 74, 0.42);
-  border-radius: 14px;
-  padding: 14px 16px 16px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
-}
-
-.sector-map-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 0.85rem;
-}
-
-#sector-map-title {
-  color: #fcd34d;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-#sector-map-hint {
-  color: #94a3b8;
-  font-size: 0.78rem;
-}
-
-#sector-map-canvas {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: #03060d;
+  #hud-controls {
+    display: none;
+  }
 }

@@ -7,10 +7,14 @@ class MainScene extends Phaser.Scene {
     // Ακτίνα μόνιμου ανοίγματος ομίχλης εξερεύνησης γύρω από το σκάφος
     this.revealRadius = 250;
 
-    this.cruiseMaxSpeed = 125;
-    this.boostMaxSpeed = 360;
-    this.cruiseAccel = 190;
-    this.boostAccel = 560;
+    // Πιο αργή βασική ταχύτητα πλεύσης για πιο μετρημένη εξερεύνηση
+    this.cruiseMaxSpeed = 85;
+    this.boostMaxSpeed = 330;
+    this.cruiseAccel = 135;
+    this.boostAccel = 520;
+
+    // Πιο αργός ρυθμός βολής λέιζερ (ms ανάμεσα σε βολές)
+    this.laserCooldownMs = 460;
 
     this.lasers = [];
     this.obstacles = [];
@@ -31,6 +35,8 @@ class MainScene extends Phaser.Scene {
     this.currentStageIndex = 0;
     this.missionPhase = 'TO_B'; // 'TO_B' | 'TO_A' | 'COMPLETED'
 
+    this.missionModalOpen = false;
+    this.completeModalOpen = false;
     this.mapOpen = false;
     this.activePlanet = null;
     this.modalOpen = false;
@@ -51,10 +57,15 @@ class MainScene extends Phaser.Scene {
     this.loadStage(0, true);
     this.createMiniRadar();
     this.setupControls();
+    this.setupHudButtons();
     this.setupModal();
 
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
     this.cameras.main.startFollow(this.ship, true, 0.055, 0.055);
+
+    this.scale.on('resize', (gameSize) => {
+      this.cameras.resize(gameSize.width, gameSize.height);
+    });
   }
 
   createTextures() {
@@ -128,31 +139,32 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
+    // Δορυφόρος / βράχος σε τροχιά
     if (!this.textures.exists('moving-rock-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0x5c2414, 0.95);
-      g.fillCircle(24, 24, 20);
-      g.lineStyle(1.8, 0xea580c, 0.65);
-      g.strokeCircle(24, 24, 20);
-      g.fillStyle(0xfdba74, 0.18);
-      g.fillCircle(17, 16, 7);
-      g.fillStyle(0x290d07, 0.65);
-      g.fillCircle(30, 30, 10);
+      g.fillStyle(0x475569, 0.95);
+      g.fillCircle(24, 24, 17);
+      g.lineStyle(1.5, 0xe2e8f0, 0.55);
+      g.strokeCircle(24, 24, 17);
+      g.fillStyle(0x1e293b, 0.7);
+      g.fillCircle(18, 18, 5);
+      g.fillCircle(29, 28, 7);
       g.generateTexture('moving-rock-tex', 48, 48);
       g.destroy();
     }
 
+    // Κρυσταλλικός σχηματισμός (σταθερό ενεργειακό/κρυσταλλικό εμπόδιο)
     if (!this.textures.exists('crystal-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0x4c1d95, 0.22);
-      g.fillCircle(26, 26, 23);
-      g.fillStyle(0x7e22ce, 0.92);
-      g.fillTriangle(26, 5, 43, 26, 9, 26);
-      g.fillTriangle(26, 47, 43, 26, 9, 26);
-      g.lineStyle(1.6, 0xd8b4fe, 0.75);
-      g.strokeTriangle(26, 5, 43, 26, 9, 26);
-      g.strokeTriangle(26, 47, 43, 26, 9, 26);
-      g.generateTexture('crystal-tex', 52, 52);
+      g.fillStyle(0x0284c7, 0.16);
+      g.fillCircle(28, 28, 24);
+      g.fillStyle(0x0ea5e9, 0.85);
+      g.fillRect(14, 14, 28, 28);
+      g.lineStyle(1.8, 0xbae6fd, 0.8);
+      g.strokeRect(14, 14, 28, 28);
+      g.fillStyle(0xe0f2fe, 0.5);
+      g.fillCircle(28, 28, 5);
+      g.generateTexture('crystal-tex', 56, 56);
       g.destroy();
     }
 
@@ -289,51 +301,38 @@ class MainScene extends Phaser.Scene {
     this.planetZones = [];
     this.planetSprites = [];
 
-    const minDistFromDominant = 430;
-
     PLANETS.forEach((p, idx) => {
-      let px = p.x;
-      let py = p.y;
-
-      const tooCloseToAnyStagePlanet = this.stages.some((st) => {
-        if (!st || !st.dominantPlanet) return false;
-        return Phaser.Math.Distance.Between(px, py, st.dominantPlanet.x, st.dominantPlanet.y) < minDistFromDominant;
-      });
-
-      if (tooCloseToAnyStagePlanet) {
-        const angleFromCenter = Phaser.Math.Angle.Between(1400, 1020, px, py);
-        px = Phaser.Math.Clamp(1400 + Math.cos(angleFromCenter) * 980, 320, this.worldW - 320);
-        py = Phaser.Math.Clamp(1020 + Math.sin(angleFromCenter) * 760, 280, this.worldH - 280);
-      }
+      const px = Phaser.Math.Clamp(p.x, 320, this.worldW - 320);
+      const py = Phaser.Math.Clamp(p.y, 280, this.worldH - 280);
 
       const halo = this.add.image(px, py, 'nebula-rich');
       halo.setTint(p.color);
-      halo.setScale(0.7);
-      halo.setAlpha(0.7);
+      halo.setScale(0.95);
+      halo.setAlpha(0.75);
 
       const texKey = `planet-tex-${p.id}`;
       if (!this.textures.exists(texKey)) {
-        const size = 160;
+        const size = 200;
         const c = size / 2;
-        const radius = 48;
+        const radius = 64;
         const g = this.make.graphics({ x: 0, y: 0, add: false });
 
         if (idx === 0) {
-          g.lineStyle(4, 0x94a3b8, 0.25);
-          g.strokeEllipse(c, c, 134, 34);
+          g.lineStyle(4, 0x94a3b8, 0.28);
+          g.strokeEllipse(c, c, 174, 44);
         }
 
-        g.fillStyle(p.color, 0.92);
+        g.fillStyle(p.color, 0.94);
         g.fillCircle(c, c, radius);
 
-        g.fillStyle(0xffffff, 0.12);
-        g.fillEllipse(c - 10, c - 15, 36, 13);
-        g.fillEllipse(c + 12, c + 9, 28, 11);
+        g.fillStyle(0xffffff, 0.14);
+        g.fillEllipse(c - 12, c - 18, 46, 16);
+        g.fillEllipse(c + 14, c + 12, 36, 14);
 
         g.fillStyle(0x03060d, 0.45);
-        g.fillCircle(c + 13, c + 11, radius * 0.92);
+        g.fillCircle(c + 16, c + 14, radius * 0.92);
 
-        g.lineStyle(1.5, 0xe2e8f0, 0.18);
+        g.lineStyle(1.6, 0xe2e8f0, 0.22);
         g.strokeCircle(c, c, radius - 1);
 
         g.generateTexture(texKey, size, size);
@@ -341,7 +340,7 @@ class MainScene extends Phaser.Scene {
       }
 
       const planetImg = this.add.image(px, py, texKey).setDepth(4);
-      const label = this.add.text(px, py + 68, p.name, {
+      const label = this.add.text(px, py + 84, p.name, {
         fontSize: '12px',
         color: '#cbd5e1',
         backgroundColor: 'rgba(7,12,24,0.82)',
@@ -353,18 +352,17 @@ class MainScene extends Phaser.Scene {
         data: p,
         x: px,
         y: py,
-        radius: 102,
+        radius: 124,
         sprite: planetImg,
         halo,
         label,
-        revealed: false
+        revealed: false,
+        rewardUsed: false
       });
     });
   }
 
   createStageVisuals() {
-    this.dominantPlanetGfx = this.add.graphics().setDepth(2);
-
     this.pointASprite = this.add.image(0, 0, 'route-beacon').setDepth(5);
     this.pointALabel = this.add.text(0, 0, '', {
       fontSize: '11px',
@@ -453,6 +451,7 @@ class MainScene extends Phaser.Scene {
 
     this.planetZones.forEach((z) => {
       z.revealed = false;
+      z.rewardUsed = false;
     });
   }
 
@@ -480,7 +479,6 @@ class MainScene extends Phaser.Scene {
     ctx.restore();
     this.fogCanvasTex.refresh();
 
-    // Αποκαλύπτουμε μόνιμα όσα εμπόδια & πλανήτες μπαίνουν στην ακτίνα
     const reach = this.revealRadius * 0.9;
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active || ob.revealed) return;
@@ -500,7 +498,6 @@ class MainScene extends Phaser.Scene {
   }
 
   syncHiddenEntitiesVisibility() {
-    // Εμπόδια και πλανήτες φαίνονται αν έχουν αποκαλυφθεί ή αν είναι ανοιχτός ο χάρτης
     const showAll = this.mapOpen;
 
     this.obstacles.forEach((ob) => {
@@ -523,12 +520,95 @@ class MainScene extends Phaser.Scene {
     this.obstacles = [];
   }
 
+  // Βελτιωμένα εμπόδια Πίστας 1: ζώνη μετεωριτών με τροχιά κατά μήκος της πορείας & δορυφόροι γύρω από πλανήτη
+  getStage1Obstacles(stage) {
+    const anchorPlanet = this.planetZones[0] || { x: 1120, y: 920 };
+    return [
+      // Ζώνη μετεωριτών με τροχιά (παλινδρόμηση / παράλληλη ροή)
+      { kind: 'breakable', x: 760, y: 740, rx: 45, ry: 22, speed: 0.0009, phase: 0, scale: 1.05 },
+      { kind: 'breakable', x: 920, y: 840, rx: 50, ry: 25, speed: 0.00085, phase: 1.2, scale: 1.15 },
+      { kind: 'breakable', x: 1160, y: 980, rx: 55, ry: 28, speed: 0.0008, phase: 2.4, scale: 1.0 },
+      { kind: 'breakable', x: 1420, y: 1110, rx: 48, ry: 24, speed: 0.0009, phase: 3.6, scale: 1.1 },
+
+      // Δορυφόροι σε κυκλική περιφορά γύρω από τον πρώτο πλανήτη
+      {
+        kind: 'moving',
+        centerX: anchorPlanet.x,
+        centerY: anchorPlanet.y,
+        x: anchorPlanet.x + 155,
+        y: anchorPlanet.y,
+        orbitR: 155,
+        speed: 0.00065,
+        phase: 0,
+        scale: 0.85
+      },
+      {
+        kind: 'moving',
+        centerX: anchorPlanet.x,
+        centerY: anchorPlanet.y,
+        x: anchorPlanet.x - 155,
+        y: anchorPlanet.y,
+        orbitR: 155,
+        speed: 0.00065,
+        phase: Math.PI,
+        scale: 0.85
+      },
+
+      // Σταθερός κρυσταλλικός σχηματισμός ως ορόσημο/εμπόδιο κοντά στη διαδρομή προς το Β
+      {
+        kind: 'crystal',
+        x: Math.round((stage.pointA.x + stage.pointB.x) * 0.5) - 90,
+        y: Math.round((stage.pointA.y + stage.pointB.y) * 0.5) + 95,
+        scale: 1
+      }
+    ];
+  }
+
+  spawnConfiguredObstacles(stage) {
+    const list =
+      this.currentStageIndex === 0
+        ? this.getStage1Obstacles(stage)
+        : stage.obstacles || [];
+
+    list.forEach((cfg) => {
+      const tex =
+        cfg.kind === 'breakable'
+          ? 'asteroid-tex'
+          : cfg.kind === 'moving'
+            ? 'moving-rock-tex'
+            : 'crystal-tex';
+
+      const sprite = this.physics.add.image(cfg.x, cfg.y, tex).setDepth(6).setVisible(false);
+      sprite.setScale(cfg.scale || 1);
+
+      if (cfg.kind === 'breakable') {
+        sprite.setAngularVelocity(Phaser.Math.Between(-12, 12));
+      }
+
+      this.obstacles.push({
+        sprite,
+        kind: cfg.kind,
+        baseX: cfg.x,
+        baseY: cfg.y,
+        centerX: cfg.centerX ?? cfg.x,
+        centerY: cfg.centerY ?? cfg.y,
+        orbitR: cfg.orbitR || 0,
+        rx: cfg.rx || 0,
+        ry: cfg.ry || 0,
+        phase: cfg.phase || 0,
+        speed: cfg.speed || 0.0009,
+        revealed: false
+      });
+    });
+  }
+
   loadStage(stageIdx, fullHeal = false) {
     this.currentStageIndex = Phaser.Math.Clamp(stageIdx, 0, this.stages.length - 1);
     const stage = this.stages[this.currentStageIndex];
 
     this.missionPhase = 'TO_B';
     if (fullHeal) this.hull = this.maxHull;
+    this.closeStageCompleteModal();
 
     this.ship.setPosition(stage.pointA.x, stage.pointA.y);
     this.ship.setVelocity(0, 0);
@@ -542,68 +622,93 @@ class MainScene extends Phaser.Scene {
     this.pointBLabel.setPosition(stage.pointB.x, stage.pointB.y + 32);
     this.pointBLabel.setText(stage.pointB.label);
 
-    this.drawDominantPlanet(stage.dominantPlanet);
     this.clearObstacles();
     this.spawnConfiguredObstacles(stage);
     this.resetExplorationFog();
     this.revealFogAt(this.ship.x, this.ship.y);
-    this.updateMissionHud();
+    this.updateMissionHud(this.time.now);
+
+    // Εμφανίζουμε αυτόματα την κάρτα αποστολής κάθε φορά που ξεκινά νέα αποστολή
+    this.toggleMissionModal(true);
   }
 
-  drawDominantPlanet(dp) {
-    const g = this.dominantPlanetGfx;
-    g.clear();
-    if (!dp) return;
+  setupHudButtons() {
+    const toggleMissionBtn = document.getElementById('toggle-mission-btn');
+    const closeMissionBtn = document.getElementById('close-mission-btn');
+    const resumeMissionBtn = document.getElementById('resume-mission-btn');
+    const toggleMapBtn = document.getElementById('toggle-map-btn');
+    const nextStageBtn = document.getElementById('next-stage-btn');
+    const replayStageBtn = document.getElementById('replay-stage-btn');
 
-    g.fillStyle(dp.color, 0.14);
-    g.fillCircle(dp.x, dp.y, dp.radius * 1.38);
+    if (toggleMissionBtn) {
+      toggleMissionBtn.addEventListener('click', () => this.toggleMissionModal());
+    }
+    if (closeMissionBtn) {
+      closeMissionBtn.addEventListener('click', () => this.toggleMissionModal(false));
+    }
+    if (resumeMissionBtn) {
+      resumeMissionBtn.addEventListener('click', () => this.toggleMissionModal(false));
+    }
+    if (toggleMapBtn) {
+      toggleMapBtn.addEventListener('click', () => this.toggleSectorMap());
+    }
+    if (nextStageBtn) {
+      nextStageBtn.addEventListener('click', () => {
+        this.closeStageCompleteModal();
+        this.goToNextStage();
+      });
+    }
+    if (replayStageBtn) {
+      replayStageBtn.addEventListener('click', () => {
+        this.closeStageCompleteModal();
+        this.loadStage(this.currentStageIndex, true);
+      });
+    }
+  }
 
-    if (dp.ring) {
-      g.lineStyle(12, 0x94a3b8, 0.14);
-      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.15, dp.radius * 1.15);
-      g.lineStyle(3, 0xd97706, 0.2);
-      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.5, dp.radius * 1.3);
+  toggleMissionModal(forceState) {
+    const nextState = typeof forceState === 'boolean' ? forceState : !this.missionModalOpen;
+    this.missionModalOpen = nextState;
+
+    const overlay = document.getElementById('mission-modal-overlay');
+    if (overlay) {
+      overlay.classList.toggle('hidden', !this.missionModalOpen);
     }
 
-    g.fillStyle(dp.color, 0.9);
-    g.fillCircle(dp.x, dp.y, dp.radius);
-
-    g.fillStyle(0x03060d, 0.5);
-    g.fillCircle(dp.x + dp.radius * 0.24, dp.y + dp.radius * 0.2, dp.radius * 0.92);
-
-    g.lineStyle(2, 0xe2e8f0, 0.18);
-    g.strokeCircle(dp.x, dp.y, dp.radius);
+    if (this.missionModalOpen && this.ship) {
+      this.ship.setVelocity(0, 0);
+      this.ship.setAcceleration(0, 0);
+      this.updateMissionHud(this.time ? this.time.now : 0);
+    }
   }
 
-  spawnConfiguredObstacles(stage) {
-    const list = stage.obstacles || [];
-    list.forEach((cfg) => {
-      const tex =
-        cfg.kind === 'breakable'
-          ? 'asteroid-tex'
-          : cfg.kind === 'moving'
-            ? 'moving-rock-tex'
-            : 'crystal-tex';
+  openStageCompleteModal(stage) {
+    this.completeModalOpen = true;
+    this.ship.setVelocity(0, 0);
+    this.ship.setAcceleration(0, 0);
 
-      const sprite = this.physics.add.image(cfg.x, cfg.y, tex).setDepth(6).setVisible(false);
-      sprite.setScale(cfg.scale || 1);
+    const overlay = document.getElementById('stage-complete-overlay');
+    const titleEl = document.getElementById('complete-title');
+    const summaryEl = document.getElementById('complete-summary');
+    const nextBtn = document.getElementById('next-stage-btn');
 
-      if (cfg.kind === 'breakable') {
-        sprite.setAngularVelocity(Phaser.Math.Between(-16, 16));
-      }
+    if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
+    if (summaryEl) {
+      summaryEl.textContent = `Επιστρέψατε με ασφάλεια στο Σημείο Α (Κύτος: ${Math.max(0, this.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
+    }
+    if (nextBtn) {
+      const nextStage = this.stages[(this.currentStageIndex + 1) % this.stages.length];
+      nextBtn.textContent = `Επόμενη Αποστολή (${nextStage.name})`;
+    }
+    if (overlay) {
+      overlay.classList.remove('hidden');
+    }
+  }
 
-      this.obstacles.push({
-        sprite,
-        kind: cfg.kind,
-        baseX: cfg.x,
-        baseY: cfg.y,
-        rx: cfg.rx || 0,
-        ry: cfg.ry || 0,
-        phase: cfg.phase || 0,
-        speed: cfg.speed || 0.0015,
-        revealed: false
-      });
-    });
+  closeStageCompleteModal() {
+    this.completeModalOpen = false;
+    const overlay = document.getElementById('stage-complete-overlay');
+    if (overlay) overlay.classList.add('hidden');
   }
 
   toggleSectorMap(forceState) {
@@ -638,7 +743,6 @@ class MainScene extends Phaser.Scene {
     ctx.fillStyle = '#040812';
     ctx.fillRect(0, 0, w, h);
 
-    // Απαλό πλέγμα τομέα
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
     ctx.lineWidth = 1;
     for (let gx = 1; gx < 7; gx++) {
@@ -656,27 +760,19 @@ class MainScene extends Phaser.Scene {
       ctx.stroke();
     }
 
-    // Κυρίαρχος πλανήτης πίστας
-    if (stage && stage.dominantPlanet) {
-      const dp = stage.dominantPlanet;
-      const dx = (dp.x / this.worldW) * w;
-      const dy = (dp.y / this.worldH) * h;
-      const dr = (dp.radius / this.worldW) * w;
-      ctx.fillStyle = 'rgba(59, 130, 246, 0.25)';
-      ctx.beginPath();
-      ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
-      ctx.stroke();
+    if (this.fogCanvasTex) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(this.fogCanvasTex.getCanvas(), 0, 0, w, h);
+      ctx.restore();
     }
 
-    // Μικροί πλανήτες (εμφανίζονται στον χάρτη)
     this.planetZones.forEach((zone) => {
       const px = (zone.x / this.worldW) * w;
       const py = (zone.y / this.worldH) * h;
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#cbd5e1';
@@ -684,19 +780,17 @@ class MainScene extends Phaser.Scene {
       ctx.fillText(zone.data.name, px + 9, py + 4);
     });
 
-    // Εμπόδια της πίστας (εμφανίζονται στον χάρτη)
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
       const ox = (ob.sprite.x / this.worldW) * w;
       const oy = (ob.sprite.y / this.worldH) * h;
       ctx.fillStyle =
-        ob.kind === 'breakable' ? '#94a3b8' : ob.kind === 'moving' ? '#fb923c' : '#c084fc';
+        ob.kind === 'breakable' ? '#94a3b8' : ob.kind === 'moving' ? '#cbd5e1' : '#38bdf8';
       ctx.beginPath();
       ctx.arc(ox, oy, 4.2, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Σημείο Α & Σημείο Β
     if (stage) {
       const ax = (stage.pointA.x / this.worldW) * w;
       const ay = (stage.pointA.y / this.worldH) * h;
@@ -720,7 +814,6 @@ class MainScene extends Phaser.Scene {
       }
     }
 
-    // Θέση Αργούς
     const sx = (this.ship.x / this.worldW) * w;
     const sy = (this.ship.y / this.worldH) * h;
     ctx.fillStyle = '#ffffff';
@@ -729,27 +822,47 @@ class MainScene extends Phaser.Scene {
     ctx.fill();
   }
 
-  updateMissionHud() {
+  updateMissionHud(time = 0) {
     const stage = this.stages[this.currentStageIndex];
     const badgeEl = document.getElementById('stage-badge');
     const objEl = document.getElementById('mission-objective');
+    const metaEl = document.getElementById('mission-card-meta');
     const statusEl = document.getElementById('mission-status');
+    const sysEl = document.getElementById('systems-status');
+
+    const activeText =
+      this.missionPhase === 'TO_B'
+        ? stage.objective
+        : this.missionPhase === 'TO_A'
+          ? stage.returnText
+          : stage.completeText;
 
     if (badgeEl) badgeEl.textContent = `${stage.name} • ${stage.difficulty}`;
-    if (objEl) {
-      if (this.missionPhase === 'TO_B') objEl.textContent = stage.objective;
-      else if (this.missionPhase === 'TO_A') objEl.textContent = stage.returnText;
-      else objEl.textContent = stage.completeText;
-    }
+    if (objEl) objEl.textContent = activeText;
 
+    const phaseLabel =
+      this.missionPhase === 'TO_B'
+        ? 'Πορεία: Προς Σήμα Β'
+        : this.missionPhase === 'TO_A'
+          ? 'Πορεία: Επιστροφή στο Σημείο Α'
+          : 'Κατάσταση: Ολοκληρώθηκε';
+
+    if (metaEl) {
+      metaEl.textContent = `${phaseLabel} • Κύτος Σκάφους: ${Math.max(0, this.hull)}%`;
+    }
     if (statusEl) {
-      const phaseLabel =
-        this.missionPhase === 'TO_B'
-          ? 'Πορεία: Προς Σήμα Β'
-          : this.missionPhase === 'TO_A'
-            ? 'Πορεία: Επιστροφή στο Σημείο Α'
-            : 'Κατάσταση: Ολοκληρώθηκε';
-      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, this.hull)}% • Συστήματα: Ασπίδα • Λέιζερ • Boost`;
+      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, this.hull)}% • ${stage.name}`;
+    }
+    if (sysEl) {
+      const shieldState = time < this.shieldActiveUntil ? 'Ενεργή' : 'Έτοιμη';
+      const boostState =
+        time < this.boostActiveUntil
+          ? 'Ενεργό'
+          : time < this.boostCooldownUntil
+            ? 'Φόρτιση'
+            : 'Έτοιμο';
+      const lightState = this.headlightsOn ? 'Ανοιχτά' : 'Κλειστά';
+      sysEl.textContent = `Ασπίδα: ${shieldState} • Λέιζερ: Έτοιμο • Boost: ${boostState} • Φώτα: ${lightState}`;
     }
   }
 
@@ -779,14 +892,6 @@ class MainScene extends Phaser.Scene {
 
     const stage = this.stages[this.currentStageIndex];
     if (stage) {
-      if (stage.dominantPlanet) {
-        const dx = this.radarX + (stage.dominantPlanet.x / this.worldW) * this.radarW;
-        const dy = this.radarY + (stage.dominantPlanet.y / this.worldH) * this.radarH;
-        const dr = (stage.dominantPlanet.radius / this.worldW) * this.radarW;
-        g.fillStyle(stage.dominantPlanet.color, 0.55);
-        g.fillCircle(dx, dy, Math.max(4, dr));
-      }
-
       const ax = this.radarX + (stage.pointA.x / this.worldW) * this.radarW;
       const ay = this.radarY + (stage.pointA.y / this.worldH) * this.radarH;
       g.fillStyle(0xfbbf24, 1);
@@ -833,6 +938,7 @@ class MainScene extends Phaser.Scene {
       shift: Phaser.Input.Keyboard.KeyCodes.SHIFT,
       c: Phaser.Input.Keyboard.KeyCodes.C,
       e: Phaser.Input.Keyboard.KeyCodes.E,
+      j: Phaser.Input.Keyboard.KeyCodes.J,
       l: Phaser.Input.Keyboard.KeyCodes.L,
       m: Phaser.Input.Keyboard.KeyCodes.M,
       n: Phaser.Input.Keyboard.KeyCodes.N,
@@ -854,6 +960,29 @@ class MainScene extends Phaser.Scene {
     closeBtn.addEventListener('click', () => this.closePlanetModal());
   }
 
+  applyCrewPlanetBonus(planet, char, feedbackEl) {
+    const isBest = planet.bestIds.includes(char.id);
+    const zone = this.planetZones.find((z) => z.data && z.data.id === planet.id);
+
+    if (!isBest) {
+      feedbackEl.textContent = `• ${char.name}: ${planet.hintText}`;
+      return;
+    }
+
+    if (zone && !zone.rewardUsed) {
+      zone.rewardUsed = true;
+      const prevHull = this.hull;
+      this.hull = Math.min(this.maxHull, this.hull + 25);
+      this.shieldActiveUntil = Math.max(this.shieldActiveUntil, this.time.now + 3000);
+      this.boostCooldownUntil = 0;
+      const repaired = this.hull - prevHull;
+      feedbackEl.textContent = `✓ ${char.name}: ${planet.successText} (Ενίσχυση: +${repaired}% κύτος, Ασπίδα 3s, Boost έτοιμο)`;
+      this.updateMissionHud(this.time.now);
+    } else {
+      feedbackEl.textContent = `✓ ${char.name}: ${planet.successText} (Η ενίσχυση του πλανήτη έχει ήδη ληφθεί).`;
+    }
+  }
+
   openPlanetModal(planet) {
     this.modalOpen = true;
     this.activePlanet = planet;
@@ -869,7 +998,7 @@ class MainScene extends Phaser.Scene {
 
     titleEl.textContent = `🪐 ${planet.name}`;
     challengeEl.textContent = planet.challenge;
-    feedbackEl.textContent = 'Επίλεξε μέλος πληρώματος (μοχλός/σταυρός + A/X).';
+    feedbackEl.textContent = 'Επίλεξε μέλος πληρώματος για ενίσχυση σκάφους & πλοήγησης.';
     choicesEl.innerHTML = '';
     this.modalButtons = [];
 
@@ -879,11 +1008,7 @@ class MainScene extends Phaser.Scene {
       btn.className = 'crew-btn';
       btn.innerHTML = `<span class="avatar">${char.avatar}</span><span class="name">${char.name}</span><span class="role">${char.role}</span>`;
       btn.addEventListener('click', () => {
-        if (planet.bestIds.includes(char.id)) {
-          feedbackEl.textContent = `✓ ${char.name}: ${planet.successText}`;
-        } else {
-          feedbackEl.textContent = `• ${char.name}: ${planet.hintText}`;
-        }
+        this.applyCrewPlanetBonus(planet, char, feedbackEl);
       });
       choicesEl.appendChild(btn);
       this.modalButtons.push(btn);
@@ -993,7 +1118,7 @@ class MainScene extends Phaser.Scene {
   }
 
   fireLaser(time) {
-    if (time - this.lastShotTime < 230) return;
+    if (time - this.lastShotTime < this.laserCooldownMs) return;
     this.lastShotTime = time;
 
     const angle = this.ship.rotation;
@@ -1002,7 +1127,7 @@ class MainScene extends Phaser.Scene {
 
     const bolt = this.add.circle(muzzleX, muzzleY, 4.5, 0xfbbf24, 1);
     this.physics.add.existing(bolt);
-    bolt.body.setVelocity(Math.cos(angle) * 640, Math.sin(angle) * 640);
+    bolt.body.setVelocity(Math.cos(angle) * 620, Math.sin(angle) * 620);
 
     this.time.delayedCall(950, () => {
       if (bolt && bolt.active) bolt.destroy();
@@ -1013,17 +1138,20 @@ class MainScene extends Phaser.Scene {
 
   activateShield(time) {
     this.shieldActiveUntil = Math.max(this.shieldActiveUntil, time + 1800);
+    this.updateMissionHud(time);
   }
 
   activateBoost(time) {
     if (time < this.boostCooldownUntil) return;
     this.boostActiveUntil = time + 1800;
     this.boostCooldownUntil = time + 2600;
+    this.updateMissionHud(time);
   }
 
   toggleHeadlights() {
     this.headlightsOn = !this.headlightsOn;
     this.headlight.setVisible(this.headlightsOn);
+    this.updateMissionHud(this.time.now);
   }
 
   goToNextStage() {
@@ -1042,7 +1170,8 @@ class MainScene extends Phaser.Scene {
 
     if (time < this.invulnUntil) return;
     this.invulnUntil = time + 950;
-    this.hull = Math.max(0, this.hull - 20);
+    const dmg = ob.kind === 'crystal' ? 25 : 20;
+    this.hull = Math.max(0, this.hull - dmg);
     this.burstParticles.emitParticleAt(this.ship.x, this.ship.y, 18);
     this.cameras.main.shake(160, 0.008);
 
@@ -1054,7 +1183,7 @@ class MainScene extends Phaser.Scene {
       this.loadStage(this.currentStageIndex, true);
     }
 
-    this.updateMissionHud();
+    this.updateMissionHud(time);
   }
 
   checkMissionProgress(stage) {
@@ -1065,14 +1194,15 @@ class MainScene extends Phaser.Scene {
         this.pointBSprite.setVisible(false);
         this.pointBLabel.setVisible(false);
         this.burstParticles.emitParticleAt(stage.pointB.x, stage.pointB.y, 24);
-        this.updateMissionHud();
+        this.updateMissionHud(this.time.now);
       }
     } else if (this.missionPhase === 'TO_A') {
       const distA = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointA.x, stage.pointA.y);
       if (distA <= 62) {
         this.missionPhase = 'COMPLETED';
         this.burstParticles.emitParticleAt(stage.pointA.x, stage.pointA.y, 28);
-        this.updateMissionHud();
+        this.updateMissionHud(this.time.now);
+        this.openStageCompleteModal(stage);
       }
     }
   }
@@ -1089,11 +1219,15 @@ class MainScene extends Phaser.Scene {
 
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
-      if (ob.kind === 'moving') {
+      if (ob.kind === 'moving' && ob.orbitR > 0) {
+        const ang = time * ob.speed + ob.phase;
+        ob.sprite.x = ob.centerX + Math.cos(ang) * ob.orbitR;
+        ob.sprite.y = ob.centerY + Math.sin(ang) * ob.orbitR;
+      } else if (ob.kind === 'breakable' && (ob.rx > 0 || ob.ry > 0)) {
         ob.sprite.x = ob.baseX + Math.cos(time * ob.speed + ob.phase) * ob.rx;
         ob.sprite.y = ob.baseY + Math.sin(time * ob.speed + ob.phase) * ob.ry;
       } else if (ob.kind === 'crystal') {
-        ob.sprite.rotation += 0.012;
+        ob.sprite.rotation += 0.004;
       }
     });
 
@@ -1101,6 +1235,31 @@ class MainScene extends Phaser.Scene {
 
     if (this.modalOpen) {
       this.handleModalGamepad(time, pad);
+      this.syncPadButtons(pad);
+      return;
+    }
+
+    if (this.completeModalOpen) {
+      if (this.isPadButtonJustPressed(pad, 0) || this.isPadButtonJustPressed(pad, 9)) {
+        this.closeStageCompleteModal();
+        this.goToNextStage();
+      }
+      this.syncPadButtons(pad);
+      return;
+    }
+
+    if (Phaser.Input.Keyboard.JustDown(this.keys.j)) {
+      this.toggleMissionModal();
+    }
+
+    if (this.missionModalOpen) {
+      if (
+        Phaser.Input.Keyboard.JustDown(this.keys.esc) ||
+        this.isPadButtonJustPressed(pad, 1) ||
+        this.isPadButtonJustPressed(pad, 0)
+      ) {
+        this.toggleMissionModal(false);
+      }
       this.syncPadButtons(pad);
       return;
     }
