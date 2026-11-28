@@ -4,7 +4,6 @@ class MainScene extends Phaser.Scene {
     this.worldW = 2800;
     this.worldH = 2100;
 
-    // Ήρεμη, ατμοσφαιρική ταχύτητα & ξέσπασμα με Boost
     this.cruiseMaxSpeed = 125;
     this.boostMaxSpeed = 360;
     this.cruiseAccel = 190;
@@ -13,7 +12,6 @@ class MainScene extends Phaser.Scene {
     this.lasers = [];
     this.obstacles = [];
     this.planetSprites = [];
-    this.ambientBeacons = [];
 
     this.lastShotTime = 0;
     this.shieldActiveUntil = 0;
@@ -25,36 +23,13 @@ class MainScene extends Phaser.Scene {
     this.hull = 100;
     this.maxHull = 100;
 
-    // Τομείς / Πίστες με φυσικά εμπόδια και χωρίς γραμμή-οδηγό
-    this.stages = [
-      {
-        stageNum: 1,
-        name: 'ΤΟΜΕΑΣ I — Ο ΚΡΥΣΤΑΛΛΙΝΟΣ ΔΑΚΤΥΛΙΟΣ',
-        objective: 'Πλοηγήσου πέρα από τον δακτύλιο βράχων ως το Σήμα Β και γύρνα στο Σημείο Α.',
-        pointA: { x: 620, y: 460, label: 'ΣΗΜΕΙΟ Α' },
-        pointB: { x: 1860, y: 1120, label: 'ΣΗΜΑ Β' },
-        returnText: 'Το φορτίο ανακτήθηκε. Επίστρεψε στο Σημείο Α μέσα από το πεδίο.',
-        completeText: 'Ο Τομέας I ολοκληρώθηκε. Πάτα [Start] ή [N] για τον Τομέα II.',
-        dominantPlanet: { x: 1320, y: 840, radius: 135, color: 0x1e3a8a, ring: true },
-        breakableCount: 16,
-        movingCount: 8,
-        crystalCount: 10
-      },
-      {
-        stageNum: 2,
-        name: 'ΤΟΜΕΑΣ II — ΒΑΘΥΑ ΟΜΙΧΛΗ ΤΟΥ ΠΛΑΝΗΤΗ',
-        objective: 'Διάσχισε τη ζώνη ομίχλης γύρω από τον πλανήτη ως το Σήμα Β και επέστρεψε στο Α.',
-        pointA: { x: 560, y: 1480, label: 'ΣΗΜΕΙΟ Α' },
-        pointB: { x: 2120, y: 640, label: 'ΣΗΜΑ Β' },
-        returnText: 'Το σήμα ασφαλίστηκε. Κράτα πορεία επιστροφής προς το Σημείο Α.',
-        completeText: 'Ο Τομέας II ολοκληρώθηκε.',
-        dominantPlanet: { x: 1420, y: 1060, radius: 165, color: 0x581c87, ring: false },
-        breakableCount: 22,
-        movingCount: 13,
-        crystalCount: 14
-      }
-    ];
+    this.abilities = {
+      shield: false,
+      laser: false,
+      boost: false
+    };
 
+    this.stages = [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
     this.currentStageIndex = 0;
     this.missionPhase = 'TO_B'; // 'TO_B' | 'TO_A' | 'COMPLETED'
 
@@ -83,7 +58,6 @@ class MainScene extends Phaser.Scene {
   }
 
   createTextures() {
-    // 1. Αργώ
     if (!this.textures.exists('argo-ship')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
 
@@ -118,7 +92,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 2. Κώνος προβολέα (RB / L)
     if (!this.textures.exists('headlight-cone')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       for (let i = 12; i >= 1; i--) {
@@ -130,7 +103,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 3. Εύθραυστος βράχος (σπάει με λέιζερ)
     if (!this.textures.exists('asteroid-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       const pts = [
@@ -156,7 +128,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 4. Κινούμενο φυσικό εμπόδιο
     if (!this.textures.exists('moving-rock-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0x5c2414, 0.95);
@@ -171,7 +142,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 5. Ενεργειακός κρύσταλλος (ελιγμός ή ασπίδα)
     if (!this.textures.exists('crystal-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0x4c1d95, 0.22);
@@ -186,7 +156,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 6. Πλούσιο νέφωμα
     if (!this.textures.exists('nebula-rich')) {
       const size = 440;
       const center = size / 2;
@@ -208,7 +177,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // 7. Σημάδι Α & Β (χωρίς γραμμή διαδρομής)
     if (!this.textures.exists('route-beacon')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0xd97706, 0.18);
@@ -371,8 +339,8 @@ class MainScene extends Phaser.Scene {
   }
 
   createStageVisuals() {
-    // Κεντρικός / κυρίαρχος πλανήτης του τομέα (η πίστα χτίζεται γύρω από αυτόν)
     this.dominantPlanetGfx = this.add.graphics().setDepth(2);
+    this.corridorGfx = this.add.graphics().setDepth(3);
 
     this.pointASprite = this.add.image(0, 0, 'route-beacon').setDepth(5);
     this.pointALabel = this.add.text(0, 0, '', {
@@ -411,7 +379,7 @@ class MainScene extends Phaser.Scene {
     this.headlight = this.add.image(0, 0, 'headlight-cone').setOrigin(0, 0.5).setDepth(6);
     this.headlight.setVisible(this.headlightsOn);
 
-    this.ship = this.physics.add.image(620, 460, 'argo-ship').setDepth(8);
+    this.ship = this.physics.add.image(460, 640, 'argo-ship').setDepth(8);
     this.ship.setDamping(true);
     this.ship.setDrag(0.95);
     this.ship.setMaxVelocity(this.cruiseMaxSpeed);
@@ -443,6 +411,12 @@ class MainScene extends Phaser.Scene {
     this.missionPhase = 'TO_B';
     if (fullHeal) this.hull = this.maxHull;
 
+    this.abilities = {
+      shield: Boolean(stage.initialAbilities && stage.initialAbilities.shield),
+      laser: Boolean(stage.initialAbilities && stage.initialAbilities.laser),
+      boost: Boolean(stage.initialAbilities && stage.initialAbilities.boost)
+    };
+
     this.ship.setPosition(stage.pointA.x, stage.pointA.y);
     this.ship.setVelocity(0, 0);
     this.ship.setAcceleration(0, 0);
@@ -456,8 +430,9 @@ class MainScene extends Phaser.Scene {
     this.pointBLabel.setText(stage.pointB.label);
 
     this.drawDominantPlanet(stage.dominantPlanet);
+    this.drawCorridorBounds(stage.corridorPolygon);
     this.clearObstacles();
-    this.spawnNaturalField(stage);
+    this.spawnConfiguredObstacles(stage);
     this.updateMissionHud();
   }
 
@@ -466,83 +441,83 @@ class MainScene extends Phaser.Scene {
     g.clear();
     if (!dp) return;
 
-    // Ατμοσφαιρική άλως γύρω από τον κυρίαρχο πλανήτη
-    g.fillStyle(dp.color, 0.12);
-    g.fillCircle(dp.x, dp.y, dp.radius * 1.45);
+    g.fillStyle(dp.color, 0.14);
+    g.fillCircle(dp.x, dp.y, dp.radius * 1.38);
 
     if (dp.ring) {
-      g.lineStyle(10, 0x94a3b8, 0.14);
-      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.1, dp.radius * 1.15);
-      g.lineStyle(3, 0xd97706, 0.18);
-      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.45, dp.radius * 1.3);
+      g.lineStyle(12, 0x94a3b8, 0.14);
+      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.15, dp.radius * 1.15);
+      g.lineStyle(3, 0xd97706, 0.2);
+      g.strokeEllipse(dp.x, dp.y, dp.radius * 3.5, dp.radius * 1.3);
     }
 
-    // Σώμα πλανήτη
-    g.fillStyle(dp.color, 0.85);
+    g.fillStyle(dp.color, 0.9);
     g.fillCircle(dp.x, dp.y, dp.radius);
 
-    // Σκοτεινή πλευρά για βάθος
-    g.fillStyle(0x03060d, 0.48);
-    g.fillCircle(dp.x + dp.radius * 0.25, dp.y + dp.radius * 0.22, dp.radius * 0.92);
+    g.fillStyle(0x03060d, 0.5);
+    g.fillCircle(dp.x + dp.radius * 0.24, dp.y + dp.radius * 0.2, dp.radius * 0.92);
 
-    // Απαλό περίγραμμα ατμόσφαιρας
-    g.lineStyle(2, 0xe2e8f0, 0.16);
+    g.lineStyle(2, 0xe2e8f0, 0.18);
     g.strokeCircle(dp.x, dp.y, dp.radius);
   }
 
-  spawnNaturalField(stage) {
-    const dp = stage.dominantPlanet;
+  drawCorridorBounds(poly) {
+    const g = this.corridorGfx;
+    g.clear();
+    if (!poly || poly.length < 3) return;
 
-    // Δημιουργούμε φυσική κατανομή εμποδίων γύρω από τον πλανήτη & ανάμεσα στα σημεία Α και Β (χωρίς γραμμή-οδηγό)
-    for (let i = 0; i < stage.breakableCount; i++) {
-      const angle = (i / stage.breakableCount) * Math.PI * 2 + Phaser.Math.FloatBetween(-0.25, 0.25);
-      const dist = dp.radius + Phaser.Math.Between(95, 420);
-      const x = Phaser.Math.Clamp(dp.x + Math.cos(angle) * dist, 150, this.worldW - 150);
-      const y = Phaser.Math.Clamp(dp.y + Math.sin(angle) * dist, 150, this.worldH - 150);
+    // Απαλή ατμοσφαιρική ζώνη του περάσματος
+    g.fillStyle(0x38bdf8, 0.03);
+    g.fillPoints(poly, true);
 
-      if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 190) continue;
-      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 180) continue;
+    // Φυσικά όρια διαδρόμου
+    g.lineStyle(2, 0x94a3b8, 0.28);
+    g.strokePoints(poly, true);
+  }
 
-      const sprite = this.physics.add.image(x, y, 'asteroid-tex').setDepth(6);
-      sprite.setScale(Phaser.Math.FloatBetween(0.8, 1.5));
-      sprite.setAngularVelocity(Phaser.Math.Between(-18, 18));
-      this.obstacles.push({ sprite, kind: 'breakable', baseX: x, baseY: y, phase: 0, speed: 0 });
-    }
+  isInsideCorridor(x, y) {
+    const stage = this.stages[this.currentStageIndex];
+    const poly = stage && stage.corridorPolygon;
+    if (!poly || poly.length < 3) return true;
+    return Phaser.Geom.Polygon.Contains(new Phaser.Geom.Polygon(poly), x, y);
+  }
 
-    for (let i = 0; i < stage.movingCount; i++) {
-      const angle = (i / stage.movingCount) * Math.PI * 2 + 0.4;
-      const dist = dp.radius + Phaser.Math.Between(140, 360);
-      const x = Phaser.Math.Clamp(dp.x + Math.cos(angle) * dist, 170, this.worldW - 170);
-      const y = Phaser.Math.Clamp(dp.y + Math.sin(angle) * dist, 170, this.worldH - 170);
+  spawnConfiguredObstacles(stage) {
+    const list = stage.obstacles || [];
+    list.forEach((cfg) => {
+      const tex =
+        cfg.kind === 'breakable'
+          ? 'asteroid-tex'
+          : cfg.kind === 'moving'
+            ? 'moving-rock-tex'
+            : 'crystal-tex';
 
-      if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 210) continue;
-      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 190) continue;
+      const sprite = this.physics.add.image(cfg.x, cfg.y, tex).setDepth(6);
+      sprite.setScale(cfg.scale || 1);
 
-      const sprite = this.physics.add.image(x, y, 'moving-rock-tex').setDepth(6);
-      sprite.setScale(Phaser.Math.FloatBetween(0.85, 1.25));
+      if (cfg.kind === 'breakable') {
+        sprite.setAngularVelocity(Phaser.Math.Between(-16, 16));
+      }
+
       this.obstacles.push({
         sprite,
-        kind: 'moving',
-        baseX: x,
-        baseY: y,
-        phase: i * 1.1,
-        speed: 0.0014 + stage.stageNum * 0.00035
+        kind: cfg.kind,
+        baseX: cfg.x,
+        baseY: cfg.y,
+        rx: cfg.rx || 0,
+        ry: cfg.ry || 0,
+        phase: cfg.phase || 0,
+        speed: cfg.speed || 0.0015
       });
-    }
+    });
+  }
 
-    for (let i = 0; i < stage.crystalCount; i++) {
-      const angle = (i / stage.crystalCount) * Math.PI * 2 + 0.85;
-      const dist = dp.radius + Phaser.Math.Between(120, 460);
-      const x = Phaser.Math.Clamp(dp.x + Math.cos(angle) * dist, 170, this.worldW - 170);
-      const y = Phaser.Math.Clamp(dp.y + Math.sin(angle) * dist, 170, this.worldH - 170);
-
-      if (Phaser.Math.Distance.Between(x, y, stage.pointA.x, stage.pointA.y) < 210) continue;
-      if (Phaser.Math.Distance.Between(x, y, stage.pointB.x, stage.pointB.y) < 180) continue;
-
-      const sprite = this.physics.add.image(x, y, 'crystal-tex').setDepth(6);
-      sprite.setScale(Phaser.Math.FloatBetween(0.85, 1.25));
-      this.obstacles.push({ sprite, kind: 'crystal', baseX: x, baseY: y, phase: i * 0.7, speed: 0.002 });
-    }
+  formatAbilitiesHud() {
+    const parts = [];
+    if (this.abilities.shield) parts.push('Ασπίδα');
+    if (this.abilities.laser) parts.push('Λέιζερ');
+    if (this.abilities.boost) parts.push('Boost');
+    return parts.length > 0 ? parts.join(' • ') : 'Καμία δύναμη ακόμη';
   }
 
   updateMissionHud() {
@@ -551,7 +526,7 @@ class MainScene extends Phaser.Scene {
     const objEl = document.getElementById('mission-objective');
     const statusEl = document.getElementById('mission-status');
 
-    if (badgeEl) badgeEl.textContent = stage.name;
+    if (badgeEl) badgeEl.textContent = `${stage.name} • ${stage.difficulty}`;
     if (objEl) {
       if (this.missionPhase === 'TO_B') objEl.textContent = stage.objective;
       else if (this.missionPhase === 'TO_A') objEl.textContent = stage.returnText;
@@ -565,7 +540,7 @@ class MainScene extends Phaser.Scene {
           : this.missionPhase === 'TO_A'
             ? 'Πορεία: Επιστροφή στο Σημείο Α'
             : 'Κατάσταση: Ολοκληρώθηκε';
-      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, this.hull)}%`;
+      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, this.hull)}% • Συστήματα: ${this.formatAbilitiesHud()}`;
     }
   }
 
@@ -595,6 +570,19 @@ class MainScene extends Phaser.Scene {
 
     const stage = this.stages[this.currentStageIndex];
     if (stage) {
+      if (stage.corridorPolygon && stage.corridorPolygon.length > 2) {
+        g.lineStyle(1, 0x94a3b8, 0.35);
+        g.beginPath();
+        stage.corridorPolygon.forEach((pt, idx) => {
+          const rx = this.radarX + (pt.x / this.worldW) * this.radarW;
+          const ry = this.radarY + (pt.y / this.worldH) * this.radarH;
+          if (idx === 0) g.moveTo(rx, ry);
+          else g.lineTo(rx, ry);
+        });
+        g.closePath();
+        g.strokePath();
+      }
+
       if (stage.dominantPlanet) {
         const dx = this.radarX + (stage.dominantPlanet.x / this.worldW) * this.radarW;
         const dy = this.radarY + (stage.dominantPlanet.y / this.worldH) * this.radarH;
@@ -649,7 +637,11 @@ class MainScene extends Phaser.Scene {
       c: Phaser.Input.Keyboard.KeyCodes.C,
       e: Phaser.Input.Keyboard.KeyCodes.E,
       l: Phaser.Input.Keyboard.KeyCodes.L,
-      n: Phaser.Input.Keyboard.KeyCodes.N
+      n: Phaser.Input.Keyboard.KeyCodes.N,
+      one: Phaser.Input.Keyboard.KeyCodes.ONE,
+      two: Phaser.Input.Keyboard.KeyCodes.TWO,
+      three: Phaser.Input.Keyboard.KeyCodes.THREE,
+      four: Phaser.Input.Keyboard.KeyCodes.FOUR
     });
 
     this.input.gamepad.on('connected', (pad) => {
@@ -802,6 +794,7 @@ class MainScene extends Phaser.Scene {
   }
 
   fireLaser(time) {
+    if (!this.abilities.laser) return;
     if (time - this.lastShotTime < 230) return;
     this.lastShotTime = time;
 
@@ -821,10 +814,12 @@ class MainScene extends Phaser.Scene {
   }
 
   activateShield(time) {
+    if (!this.abilities.shield) return;
     this.shieldActiveUntil = Math.max(this.shieldActiveUntil, time + 1800);
   }
 
   activateBoost(time) {
+    if (!this.abilities.boost) return;
     if (time < this.boostCooldownUntil) return;
     this.boostActiveUntil = time + 1800;
     this.boostCooldownUntil = time + 2600;
@@ -866,11 +861,43 @@ class MainScene extends Phaser.Scene {
     this.updateMissionHud();
   }
 
+  enforceCorridorBounds(time, shieldOn) {
+    if (this.isInsideCorridor(this.ship.x, this.ship.y)) return;
+
+    const stage = this.stages[this.currentStageIndex];
+    const centerX = (stage.pointA.x + stage.pointB.x) * 0.5;
+    const centerY = (stage.pointA.y + stage.pointB.y) * 0.5;
+    const angleToCenter = Phaser.Math.Angle.Between(this.ship.x, this.ship.y, centerX, centerY);
+
+    // Ατμοσφαιρική πίεση / ρεύμα σπρώχνει πίσω στον διάδρομο
+    this.ship.setVelocity(
+      this.ship.body.velocity.x * 0.85 + Math.cos(angleToCenter) * 110,
+      this.ship.body.velocity.y * 0.85 + Math.sin(angleToCenter) * 110
+    );
+
+    if (!shieldOn && time >= this.invulnUntil) {
+      this.invulnUntil = time + 850;
+      this.hull = Math.max(0, this.hull - 10);
+      this.burstParticles.emitParticleAt(this.ship.x, this.ship.y, 8);
+      if (this.hull <= 0) {
+        this.hull = this.maxHull;
+        this.loadStage(this.currentStageIndex, true);
+      }
+      this.updateMissionHud();
+    }
+  }
+
+  grantStageReward(stage) {
+    if (!stage.rewardAtB) return;
+    this.abilities[stage.rewardAtB] = true;
+  }
+
   checkMissionProgress(stage) {
     if (this.missionPhase === 'TO_B') {
       const distB = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointB.x, stage.pointB.y);
       if (distB <= 62) {
         this.missionPhase = 'TO_A';
+        this.grantStageReward(stage);
         this.pointBSprite.setVisible(false);
         this.pointBLabel.setVisible(false);
         this.burstParticles.emitParticleAt(stage.pointB.x, stage.pointB.y, 24);
@@ -899,8 +926,8 @@ class MainScene extends Phaser.Scene {
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
       if (ob.kind === 'moving') {
-        ob.sprite.x = ob.baseX + Math.cos(time * ob.speed + ob.phase) * 75;
-        ob.sprite.y = ob.baseY + Math.sin(time * ob.speed + ob.phase) * 55;
+        ob.sprite.x = ob.baseX + Math.cos(time * ob.speed + ob.phase) * ob.rx;
+        ob.sprite.y = ob.baseY + Math.sin(time * ob.speed + ob.phase) * ob.ry;
       } else if (ob.kind === 'crystal') {
         ob.sprite.rotation += 0.012;
       }
@@ -913,6 +940,11 @@ class MainScene extends Phaser.Scene {
       this.syncPadButtons(pad);
       return;
     }
+
+    if (Phaser.Input.Keyboard.JustDown(this.keys.one)) this.loadStage(0, true);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.two)) this.loadStage(1, true);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.three)) this.loadStage(2, true);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.four)) this.loadStage(3, true);
 
     const nextStageKey = Phaser.Input.Keyboard.JustDown(this.keys.n);
     const nextStagePad = this.isPadButtonJustPressed(pad, 9);
@@ -954,7 +986,7 @@ class MainScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.c)) this.activateBoost(time);
     if (Phaser.Input.Keyboard.JustDown(this.keys.l)) this.toggleHeadlights();
 
-    const boostOn = time < this.boostActiveUntil;
+    const boostOn = this.abilities.boost && time < this.boostActiveUntil;
     const currentMaxSpeed = boostOn ? this.boostMaxSpeed : this.cruiseMaxSpeed;
     const currentAccel = boostOn ? this.boostAccel : this.cruiseAccel;
     this.ship.setMaxVelocity(currentMaxSpeed);
@@ -982,9 +1014,11 @@ class MainScene extends Phaser.Scene {
       this.headlight.setScale(boostOn ? 1.2 : 1, boostOn ? 1.1 : 1);
     }
 
-    const shieldOn = time < this.shieldActiveUntil;
+    const shieldOn = this.abilities.shield && time < this.shieldActiveUntil;
     this.shieldGraphic.setPosition(this.ship.x, this.ship.y);
     this.shieldGraphic.setVisible(shieldOn);
+
+    this.enforceCorridorBounds(time, shieldOn);
 
     this.lasers = this.lasers.filter((bolt) => bolt && bolt.active);
     for (const bolt of this.lasers) {
