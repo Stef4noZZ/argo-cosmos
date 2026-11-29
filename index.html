@@ -12,14 +12,14 @@
 
   <div id="hud">
     <div id="hud-top-row">
-      <div id="hud-title">ΑΡΓΩ // ΤΟΜΕΑΣ ΟΜΙΧΛΗΣ</div>
+      <div id="hud-title">ΑΡΓΩ // ΗΛΙΑΚΟ ΣΥΣΤΗΜΑ</div>
       <div id="hud-actions">
         <button id="toggle-mission-btn" class="hud-btn" type="button">Αποστολή [J]</button>
         <button id="toggle-map-btn" class="hud-btn" type="button">Χάρτης [M]</button>
       </div>
     </div>
-    <div id="mission-status">Πορεία: Προς Σήμα Β • Σκάφος: 100%</div>
-    <div id="systems-status">Ασπίδα: Έτοιμη • Λέιζερ: Έτοιμο • Boost: Έτοιμο</div>
+    <div id="mission-status">Πορεία: Προς Σήμα Β • Χρόνος: 00:00.0 • Σκάφος: 100%</div>
+    <div id="systems-status">Ασπίδα: Έτοιμη • Λέιζερ: Έτοιμο • Boost: Έτοιμο • Φώτα: Κλειστά</div>
     <div id="boost-meter-row">
       <span id="boost-label">Boost: Έτοιμο</span>
       <div class="boost-bar-track">
@@ -59,6 +59,7 @@
     </div>
   </div>
 
+  <!-- Χάρτης Τομέα -->
   <div id="sector-map-overlay" class="hidden">
     <div class="sector-map-card">
       <div class="sector-map-header">
@@ -69,6 +70,7 @@
     </div>
   </div>
 
+  <!-- Modal Πλανήτη & Πληρώματος -->
   <div id="mission-modal" class="hidden">
     <div class="modal-card">
       <h2 id="planet-title">Πλανήτης</h2>
@@ -80,6 +82,7 @@
   </div>
 
   <script src="js/data/crew.js"></script>
+  <script src="js/data/solarSystem.js"></script>
   <script src="js/stages/stage1.js"></script>
   <script src="js/stages/stage2.js"></script>
   <script src="js/stages/stage3.js"></script>

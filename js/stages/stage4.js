@@ -16,3 +16,5 @@ const STAGE_4 = {
     { kind: 'moving', x: 1940, y: 860, scale: 1.15, rx: 70, ry: 75, speed: 0.0021, phase: 2.1 }
   ]
 };
+
+const STAGES = [STAGE_1, STAGE_2, STAGE_3, STAGE_4];

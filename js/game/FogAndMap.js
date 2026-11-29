@@ -114,18 +114,23 @@ class FogAndMap {
   }
 
   toggleSectorMap(forceState) {
-    const nextState = typeof forceState === 'boolean' ? forceState : !this.scene.mapOpen;
-    this.scene.mapOpen = nextState;
+    const sc = this.scene;
+    const nextState = typeof forceState === 'boolean' ? forceState : !sc.mapOpen;
+    sc.mapOpen = nextState;
 
     const overlay = document.getElementById('sector-map-overlay');
     if (overlay) {
-      overlay.classList.toggle('hidden', !this.scene.mapOpen);
+      overlay.classList.toggle('hidden', !sc.mapOpen);
     }
 
-    if (this.scene.mapOpen) {
-      this.scene.ship.setVelocity(0, 0);
-      this.scene.ship.setAcceleration(0, 0);
+    if (sc.mapOpen) {
+      if (sc.ship) {
+        sc.ship.setVelocity(0, 0);
+        sc.ship.setAcceleration(0, 0);
+      }
       this.renderSectorMap();
+    } else if (sc.time) {
+      sc.lastFrameTime = sc.time.now;
     }
 
     this.syncHiddenEntitiesVisibility();
@@ -170,10 +175,26 @@ class FogAndMap {
       ctx.restore();
     }
 
+    if (stage && stage.systemData && stage.systemData.sun) {
+      const sxPos = stage.systemData.sun.x ?? sc.worldW / 2;
+      const syPos = stage.systemData.sun.y ?? sc.worldH / 2;
+      const sunX = (sxPos / sc.worldW) * w;
+      const sunY = (syPos / sc.worldH) * h;
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     sc.planetZones.forEach((zone) => {
       const px = (zone.x / sc.worldW) * w;
       const py = (zone.y / sc.worldH) * h;
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = `#${zone.data.color.toString(16).padStart(6, '0')}`;
       ctx.beginPath();
       ctx.arc(px, py, 6.5, 0, Math.PI * 2);
       ctx.fill();
@@ -188,7 +209,7 @@ class FogAndMap {
       const ox = (ob.sprite.x / sc.worldW) * w;
       const oy = (ob.sprite.y / sc.worldH) * h;
       ctx.fillStyle =
-        ob.kind === 'breakable' ? '#94a3b8' : ob.kind === 'moving' ? '#cbd5e1' : '#38bdf8';
+        ob.kind === 'breakable' ? '#f59e0b' : ob.kind === 'moving' ? '#cbd5e1' : '#38bdf8';
       ctx.beginPath();
       ctx.arc(ox, oy, 4.2, 0, Math.PI * 2);
       ctx.fill();
@@ -246,6 +267,15 @@ class FogAndMap {
     g.strokeRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
 
     const stage = sc.stages[sc.currentStageIndex];
+    if (stage && stage.systemData && stage.systemData.sun) {
+      const sxPos = stage.systemData.sun.x ?? sc.worldW / 2;
+      const syPos = stage.systemData.sun.y ?? sc.worldH / 2;
+      const sunX = this.radarX + (sxPos / sc.worldW) * this.radarW;
+      const sunY = this.radarY + (syPos / sc.worldH) * this.radarH;
+      g.fillStyle(0xfbbf24, 0.75);
+      g.fillCircle(sunX, sunY, 4.5);
+    }
+
     if (stage) {
       const ax = this.radarX + (stage.pointA.x / sc.worldW) * this.radarW;
       const ay = this.radarY + (stage.pointA.y / sc.worldH) * this.radarH;
@@ -274,6 +304,14 @@ class FogAndMap {
       const py = this.radarY + (zone.y / sc.worldH) * this.radarH;
       g.fillStyle(zone.data.color, 0.85);
       g.fillCircle(px, py, 3);
+    });
+
+    sc.obstacles.forEach((ob) => {
+      if (!ob.sprite || !ob.sprite.active || (!ob.revealed && !sc.mapOpen)) return;
+      const ox = this.radarX + (ob.sprite.x / sc.worldW) * this.radarW;
+      const oy = this.radarY + (ob.sprite.y / sc.worldH) * this.radarH;
+      g.fillStyle(ob.kind === 'breakable' ? 0xf59e0b : 0xcbd5e1, 0.75);
+      g.fillCircle(ox, oy, 1.8);
     });
 
     const sx = this.radarX + (sc.ship.x / sc.worldW) * this.radarW;

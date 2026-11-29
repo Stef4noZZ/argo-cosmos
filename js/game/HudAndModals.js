@@ -118,7 +118,9 @@ class HudAndModals {
   }
 
   closeStageCompleteModal() {
-    this.scene.completeModalOpen = false;
+    const sc = this.scene;
+    sc.completeModalOpen = false;
+    sc.lastFrameTime = sc.time ? sc.time.now : 0;
     const overlay = document.getElementById('stage-complete-overlay');
     if (overlay) overlay.classList.add('hidden');
   }
@@ -281,6 +283,9 @@ class HudAndModals {
     const sc = this.scene;
     sc.modalOpen = false;
     sc.activePlanet = null;
+    if (sc.time) {
+      sc.lastFrameTime = sc.time.now;
+    }
     this.modalButtons.forEach((btn) => btn.classList.remove('gamepad-selected'));
     document.getElementById('mission-modal').classList.add('hidden');
   }

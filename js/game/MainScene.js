@@ -15,10 +15,6 @@ class MainScene extends Phaser.Scene {
     this.boostDurationMs = 1800;
     this.boostCooldownMs = 3600;
 
-    this.missionStartTime = 0;
-    this.missionElapsedMs = 0;
-    this.lastHudTickTime = 0;
-
     this.lasers = [];
     this.obstacles = [];
     this.planetSprites = [];
@@ -34,7 +30,9 @@ class MainScene extends Phaser.Scene {
     this.hull = 100;
     this.maxHull = 100;
 
-    this.stages = [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
+    this.stages = typeof STAGES !== 'undefined' && Array.isArray(STAGES)
+      ? STAGES
+      : [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
     this.currentStageIndex = 0;
     this.missionPhase = 'TO_B';
 
@@ -77,6 +75,26 @@ class MainScene extends Phaser.Scene {
   }
 
   createTextures() {
+    if (!this.textures.exists('sun-core-tex')) {
+      const size = 760;
+      const c = size / 2;
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
+
+      for (let r = 360; r >= 110; r -= 18) {
+        const t = 1 - (r - 110) / (360 - 110);
+        g.fillStyle(0xf59e0b, t * t * 0.055);
+        g.fillCircle(c, c, r);
+      }
+
+      g.fillStyle(0xfbbf24, 0.72);
+      g.fillCircle(c, c, 108);
+      g.fillStyle(0xfef08a, 0.55);
+      g.fillCircle(c - 12, c - 12, 76);
+
+      g.generateTexture('sun-core-tex', size, size);
+      g.destroy();
+    }
+
     if (!this.textures.exists('argo-ship')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
 
@@ -160,7 +178,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // Μωβ διαμαντάκι
     if (!this.textures.exists('crystal-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0x4c1d95, 0.22);
@@ -248,6 +265,17 @@ class MainScene extends Phaser.Scene {
   createAtmosphere() {
     this.add.rectangle(this.worldW / 2, this.worldH / 2, this.worldW, this.worldH, 0x03060d);
 
+    const sunCfg = typeof SOLAR_SYSTEM_DATA !== 'undefined' && SOLAR_SYSTEM_DATA.sun
+      ? SOLAR_SYSTEM_DATA.sun
+      : { x: this.worldW / 2, y: this.worldH / 2, scale: 2.35, scrollFactor: 1, alpha: 0.42 };
+
+    this.sunBg = this.add
+      .image(sunCfg.x ?? this.worldW / 2, sunCfg.y ?? this.worldH / 2, 'sun-core-tex')
+      .setDepth(1)
+      .setScale(sunCfg.scale ?? 2.35)
+      .setAlpha(sunCfg.alpha ?? 0.42)
+      .setScrollFactor(sunCfg.scrollFactor ?? 1);
+
     for (let i = 0; i < 320; i++) {
       const star = this.add.circle(
         Phaser.Math.Between(0, this.worldW),
@@ -308,25 +336,35 @@ class MainScene extends Phaser.Scene {
     this.planetZones = [];
     this.planetSprites = [];
 
-    PLANETS.forEach((p, idx) => {
-      const px = Phaser.Math.Clamp(p.x, 320, this.worldW - 320);
-      const py = Phaser.Math.Clamp(p.y, 280, this.worldH - 280);
+    const sourceList =
+      this.currentStageIndex === 0 &&
+      typeof SOLAR_SYSTEM_DATA !== 'undefined' &&
+      Array.isArray(SOLAR_SYSTEM_DATA.planets)
+        ? SOLAR_SYSTEM_DATA.planets
+        : typeof PLANETS !== 'undefined'
+          ? PLANETS
+          : [];
+
+    sourceList.forEach((p, idx) => {
+      const px = Phaser.Math.Clamp(p.x, 340, this.worldW - 260);
+      const py = Phaser.Math.Clamp(p.y, 260, this.worldH - 260);
 
       const halo = this.add.image(px, py, 'nebula-rich');
       halo.setTint(p.color);
-      halo.setScale(0.95);
-      halo.setAlpha(0.75);
+      halo.setScale(0.92);
+      halo.setAlpha(0.72);
+      halo.setDepth(2);
 
       const texKey = `planet-tex-${p.id}`;
       if (!this.textures.exists(texKey)) {
-        const size = 200;
+        const size = 220;
         const c = size / 2;
-        const radius = 64;
+        const radius = p.id === 'jupiter' || p.id === 'saturn' ? 68 : 62;
         const g = this.make.graphics({ x: 0, y: 0, add: false });
 
-        if (idx === 0) {
-          g.lineStyle(4, 0x94a3b8, 0.28);
-          g.strokeEllipse(c, c, 174, 44);
+        if (p.hasRings || idx === 0) {
+          g.lineStyle(4, 0xfde68a, 0.36);
+          g.strokeEllipse(c, c, 192, 46);
         }
 
         g.fillStyle(p.color, 0.94);
@@ -348,7 +386,7 @@ class MainScene extends Phaser.Scene {
 
       const planetImg = this.add.image(px, py, texKey).setDepth(4);
       const label = this.add
-        .text(px, py + 84, p.name, {
+        .text(px, py + 82, p.name, {
           fontSize: '12px',
           color: '#cbd5e1',
           backgroundColor: 'rgba(7,12,24,0.82)',
@@ -362,6 +400,11 @@ class MainScene extends Phaser.Scene {
         data: p,
         x: px,
         y: py,
+        baseX: px,
+        baseY: py,
+        microRadius: p.microRadius ?? 12,
+        microSpeed: p.microSpeed ?? 0.00018,
+        phase: p.phase ?? idx * 0.7,
         radius: 124,
         sprite: planetImg,
         halo,
@@ -426,7 +469,6 @@ class MainScene extends Phaser.Scene {
     this.ship.setMaxVelocity(this.cruiseMaxSpeed);
     this.ship.setCollideWorldBounds(true);
 
-    // Δαχτυλίδι ένδειξης διαθεσιμότητας Boost γύρω από το σκάφος
     this.boostReadyRing = this.add.circle(0, 0, 34).setDepth(7);
     this.boostReadyRing.setStrokeStyle(1.5, 0x38bdf8, 0.45);
     this.boostReadyRing.setFillStyle(0x38bdf8, 0);
@@ -454,42 +496,51 @@ class MainScene extends Phaser.Scene {
     this.obstacles = [];
   }
 
-  getStage1Obstacles(stage) {
-    const anchorPlanet = this.planetZones[0] || { x: 1120, y: 920 };
-    return [
-      { kind: 'breakable', x: 760, y: 740, rx: 45, ry: 22, speed: 0.0009, phase: 0, scale: 1.05 },
-      { kind: 'breakable', x: 920, y: 840, rx: 50, ry: 25, speed: 0.00085, phase: 1.2, scale: 1.15 },
-      { kind: 'breakable', x: 1160, y: 980, rx: 55, ry: 28, speed: 0.0008, phase: 2.4, scale: 1.0 },
-      { kind: 'breakable', x: 1420, y: 1110, rx: 48, ry: 24, speed: 0.0009, phase: 3.6, scale: 1.1 },
-      {
+  getStage1Obstacles() {
+    const findPlanet = (id, fallbackX, fallbackY) =>
+      this.planetZones.find((z) => z.data && z.data.id === id) || { x: fallbackX, y: fallbackY };
+
+    const moonsCfg =
+      typeof SOLAR_SYSTEM_DATA !== 'undefined' && Array.isArray(SOLAR_SYSTEM_DATA.moons)
+        ? SOLAR_SYSTEM_DATA.moons
+        : [];
+    const beltCfg =
+      typeof SOLAR_SYSTEM_DATA !== 'undefined' && Array.isArray(SOLAR_SYSTEM_DATA.asteroidBelt)
+        ? SOLAR_SYSTEM_DATA.asteroidBelt
+        : [];
+
+    const list = [];
+
+    moonsCfg.forEach((m) => {
+      const host = findPlanet(m.anchorId, 1120, 920);
+      list.push({
         kind: 'moving',
-        centerX: anchorPlanet.x,
-        centerY: anchorPlanet.y,
-        x: anchorPlanet.x + 155,
-        y: anchorPlanet.y,
-        orbitR: 155,
-        speed: 0.00065,
-        phase: 0,
-        scale: 0.85
-      },
-      {
-        kind: 'moving',
-        centerX: anchorPlanet.x,
-        centerY: anchorPlanet.y,
-        x: anchorPlanet.x - 155,
-        y: anchorPlanet.y,
-        orbitR: 155,
-        speed: 0.00065,
-        phase: Math.PI,
-        scale: 0.85
-      },
-      {
-        kind: 'crystal',
-        x: Math.round((stage.pointA.x + stage.pointB.x) * 0.5) - 90,
-        y: Math.round((stage.pointA.y + stage.pointB.y) * 0.5) + 95,
-        scale: 1
-      }
-    ];
+        anchorId: m.anchorId,
+        centerX: host.x,
+        centerY: host.y,
+        x: host.x + Math.cos(m.phase || 0) * (m.orbitR || 110),
+        y: host.y + Math.sin(m.phase || 0) * (m.orbitR || 110),
+        orbitR: m.orbitR || 110,
+        speed: m.speed || 0.00065,
+        phase: m.phase || 0,
+        scale: m.scale || 0.75
+      });
+    });
+
+    beltCfg.forEach((a) => {
+      list.push({
+        kind: 'breakable',
+        x: a.x,
+        y: a.y,
+        rx: a.rx || 30,
+        ry: a.ry || 24,
+        speed: a.speed || 0.0006,
+        phase: a.phase || 0,
+        scale: a.scale || 1.0
+      });
+    });
+
+    return list;
   }
 
   spawnConfiguredObstacles(stage) {
@@ -516,6 +567,7 @@ class MainScene extends Phaser.Scene {
       this.obstacles.push({
         sprite,
         kind: cfg.kind,
+        anchorId: cfg.anchorId || null,
         baseX: cfg.x,
         baseY: cfg.y,
         centerX: cfg.centerX ?? cfg.x,
@@ -539,8 +591,11 @@ class MainScene extends Phaser.Scene {
     this.shieldActive = false;
     this.hudAndModals.closeStageCompleteModal();
 
-    this.missionStartTime = this.time ? this.time.now : 0;
+    this.missionStartTime = 0;
     this.missionElapsedMs = 0;
+    this.missionBonusSavedMs = 0;
+    this.missionTimerStarted = false;
+    this.lastFrameTime = this.time ? this.time.now : 0;
     this.lastHudTickTime = 0;
 
     this.ship.setPosition(stage.pointA.x, stage.pointA.y);
@@ -559,15 +614,8 @@ class MainScene extends Phaser.Scene {
     this.spawnConfiguredObstacles(stage);
     this.fogAndMap.resetExplorationFog();
     this.fogAndMap.revealFogAt(this.ship.x, this.ship.y);
-    this.hudAndModals.updateMissionHud(this.time.now);
+    this.hudAndModals.updateMissionHud(this.time.now, 0);
     this.hudAndModals.toggleMissionModal(true);
-
-    this.missionStartTime = 0;
-    this.missionElapsedMs = 0;
-    this.missionBonusSavedMs = 0;
-    this.missionTimerStarted = false;
-    this.lastFrameTime = this.time ? this.time.now : 0;
-    this.lastHudTickTime = 0;
   }
 
   setupControls() {
@@ -599,7 +647,7 @@ class MainScene extends Phaser.Scene {
   }
 
   applyCrewPlanetBonus(planet, char, feedbackEl) {
-    const isBest = planet.bestIds.includes(char.id);
+    const isBest = Array.isArray(planet.bestIds) && planet.bestIds.includes(char.id);
     const zone = this.planetZones.find((z) => z.data && z.data.id === planet.id);
 
     if (!isBest) {
@@ -659,14 +707,14 @@ class MainScene extends Phaser.Scene {
     if (this.shieldActive) return;
     if (time < this.boostCooldownUntil) return;
     this.boostActiveUntil = time + this.boostDurationMs;
-    this.boostCooldownUntil = time + this.boostCooldownMs + this.boostCooldownMs;
-    this.hudAndModals.updateMissionHud(time);
+    this.boostCooldownUntil = time + this.boostDurationMs + this.boostCooldownMs;
+    this.hudAndModals.updateMissionHud(time, this.getEffectiveMissionTime());
   }
 
   toggleHeadlights() {
     this.headlightsOn = !this.headlightsOn;
     this.headlight.setVisible(this.headlightsOn);
-    this.hudAndModals.updateMissionHud(this.time.now);
+    this.hudAndModals.updateMissionHud(this.time.now, this.getEffectiveMissionTime());
   }
 
   goToNextStage() {
@@ -698,7 +746,7 @@ class MainScene extends Phaser.Scene {
       this.loadStage(this.currentStageIndex, true);
     }
 
-    this.hudAndModals.updateMissionHud(time);
+    this.hudAndModals.updateMissionHud(time, this.getEffectiveMissionTime());
   }
 
   checkMissionProgress(stage) {
@@ -709,7 +757,7 @@ class MainScene extends Phaser.Scene {
         this.pointBSprite.setVisible(false);
         this.pointBLabel.setVisible(false);
         this.burstParticles.emitParticleAt(stage.pointB.x, stage.pointB.y, 24);
-        this.hudAndModals.updateMissionHud(this.time.now);
+        this.hudAndModals.updateMissionHud(this.time.now, this.getEffectiveMissionTime());
       }
     } else if (this.missionPhase === 'TO_A') {
       const distA = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointA.x, stage.pointA.y);
@@ -748,8 +796,17 @@ class MainScene extends Phaser.Scene {
       this.hudAndModals.updateMissionHud(time, this.getEffectiveMissionTime());
     }
 
-    this.planetSprites.forEach((img, idx) => {
-      img.rotation += idx % 2 === 0 ? 0.0008 : -0.0006;
+    this.planetZones.forEach((zone, idx) => {
+      const ang = time * zone.microSpeed + zone.phase;
+      zone.x = zone.baseX + Math.cos(ang) * zone.microRadius;
+      zone.y = zone.baseY + Math.sin(ang) * zone.microRadius;
+
+      if (zone.sprite) {
+        zone.sprite.setPosition(zone.x, zone.y);
+        zone.sprite.rotation += idx % 2 === 0 ? 0.0005 : -0.0004;
+      }
+      if (zone.halo) zone.halo.setPosition(zone.x, zone.y);
+      if (zone.label) zone.label.setPosition(zone.x, zone.y + 82);
     });
 
     this.pointASprite.setScale(1 + Math.sin(time * 0.003) * 0.08);
@@ -757,11 +814,16 @@ class MainScene extends Phaser.Scene {
       this.pointBSprite.setScale(1 + Math.cos(time * 0.004) * 0.1);
     }
 
-
-
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
       if (ob.kind === 'moving' && ob.orbitR > 0) {
+        if (ob.anchorId) {
+          const host = this.planetZones.find((z) => z.data && z.data.id === ob.anchorId);
+          if (host) {
+            ob.centerX = host.x;
+            ob.centerY = host.y;
+          }
+        }
         const ang = time * ob.speed + ob.phase;
         ob.sprite.x = ob.centerX + Math.cos(ang) * ob.orbitR;
         ob.sprite.y = ob.centerY + Math.sin(ang) * ob.orbitR;
@@ -837,7 +899,6 @@ class MainScene extends Phaser.Scene {
       this.goToNextStage();
     }
 
-    // Η ασπίδα ενεργοποιείται ΜΟΝΟ όσο κρατιέται πατημένο το Shift ή το B/Circle
     const padShieldHeld = Boolean(pad && pad.buttons && pad.buttons[1] && pad.buttons[1].pressed);
     const shieldHeld = Boolean(this.keys.shift.isDown || padShieldHeld);
     if (shieldHeld !== this.shieldActive) {
@@ -907,7 +968,6 @@ class MainScene extends Phaser.Scene {
       this.headlight.setScale(boostOn ? 1.2 : 1, boostOn ? 1.1 : 1);
     }
 
-    // Οπτική ένδειξη Boost γύρω από το σκάφος (έτοιμο / ενεργό / σε φόρτιση)
     this.boostReadyRing.setPosition(this.ship.x, this.ship.y);
     if (boostOn) {
       this.boostReadyRing.setStrokeStyle(2.2, 0x34d399, 0.85);
