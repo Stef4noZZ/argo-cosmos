@@ -136,6 +136,17 @@ class FogAndMap {
     this.syncHiddenEntitiesVisibility();
   }
 
+  getActiveSystemSun(stage) {
+    const sc = this.scene;
+    if (sc.activeSystem && sc.activeSystem.data && sc.activeSystem.data.sun) {
+      return sc.activeSystem.data.sun;
+    }
+    if (stage && stage.systemData && stage.systemData.sun) {
+      return stage.systemData.sun;
+    }
+    return null;
+  }
+
   renderSectorMap() {
     const canvas = document.getElementById('sector-map-canvas');
     if (!canvas) return;
@@ -175,9 +186,10 @@ class FogAndMap {
       ctx.restore();
     }
 
-    if (stage && stage.systemData && stage.systemData.sun) {
-      const sxPos = stage.systemData.sun.x ?? sc.worldW / 2;
-      const syPos = stage.systemData.sun.y ?? sc.worldH / 2;
+    const sysSun = this.getActiveSystemSun(stage);
+    if (sysSun) {
+      const sxPos = sysSun.x ?? sc.worldW / 2;
+      const syPos = sysSun.y ?? sc.worldH / 2;
       const sunX = (sxPos / sc.worldW) * w;
       const sunY = (syPos / sc.worldH) * h;
       ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
@@ -267,9 +279,10 @@ class FogAndMap {
     g.strokeRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
 
     const stage = sc.stages[sc.currentStageIndex];
-    if (stage && stage.systemData && stage.systemData.sun) {
-      const sxPos = stage.systemData.sun.x ?? sc.worldW / 2;
-      const syPos = stage.systemData.sun.y ?? sc.worldH / 2;
+    const sysSun = this.getActiveSystemSun(stage);
+    if (sysSun) {
+      const sxPos = sysSun.x ?? sc.worldW / 2;
+      const syPos = sysSun.y ?? sc.worldH / 2;
       const sunX = this.radarX + (sxPos / sc.worldW) * this.radarW;
       const sunY = this.radarY + (syPos / sc.worldH) * this.radarH;
       g.fillStyle(0xfbbf24, 0.75);

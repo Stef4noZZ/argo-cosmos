@@ -30,9 +30,20 @@ class MainScene extends Phaser.Scene {
     this.hull = 100;
     this.maxHull = 100;
 
-    this.stages = typeof STAGES !== 'undefined' && Array.isArray(STAGES)
-      ? STAGES
-      : [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
+    this.systems = typeof GAME_SYSTEMS !== 'undefined' ? GAME_SYSTEMS : {};
+    this.activeSystem = this.systems['solar-system'] || {
+      id: 'solar-system',
+      name: 'Ηλιακό Σύστημα',
+      data: typeof SOLAR_SYSTEM_DATA !== 'undefined' ? SOLAR_SYSTEM_DATA : null,
+      minigames: typeof STAGES !== 'undefined' && Array.isArray(STAGES) ? STAGES : []
+    };
+
+    this.stages =
+      Array.isArray(this.activeSystem.minigames) && this.activeSystem.minigames.length > 0
+        ? this.activeSystem.minigames
+        : typeof STAGES !== 'undefined' && Array.isArray(STAGES)
+          ? STAGES
+          : [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
     this.currentStageIndex = 0;
     this.missionPhase = 'TO_B';
 
@@ -265,9 +276,11 @@ class MainScene extends Phaser.Scene {
   createAtmosphere() {
     this.add.rectangle(this.worldW / 2, this.worldH / 2, this.worldW, this.worldH, 0x03060d);
 
-    const sunCfg = typeof SOLAR_SYSTEM_DATA !== 'undefined' && SOLAR_SYSTEM_DATA.sun
-      ? SOLAR_SYSTEM_DATA.sun
-      : { x: this.worldW / 2, y: this.worldH / 2, scale: 2.35, scrollFactor: 1, alpha: 0.42 };
+    const sysData = this.activeSystem && this.activeSystem.data ? this.activeSystem.data : null;
+    const sunCfg =
+      sysData && sysData.sun
+        ? sysData.sun
+        : { x: this.worldW / 2, y: this.worldH / 2, scale: 2.35, scrollFactor: 1, alpha: 0.42 };
 
     this.sunBg = this.add
       .image(sunCfg.x ?? this.worldW / 2, sunCfg.y ?? this.worldH / 2, 'sun-core-tex')
@@ -336,11 +349,10 @@ class MainScene extends Phaser.Scene {
     this.planetZones = [];
     this.planetSprites = [];
 
+    const sysData = this.activeSystem && this.activeSystem.data ? this.activeSystem.data : null;
     const sourceList =
-      this.currentStageIndex === 0 &&
-      typeof SOLAR_SYSTEM_DATA !== 'undefined' &&
-      Array.isArray(SOLAR_SYSTEM_DATA.planets)
-        ? SOLAR_SYSTEM_DATA.planets
+      sysData && Array.isArray(sysData.planets)
+        ? sysData.planets
         : typeof PLANETS !== 'undefined'
           ? PLANETS
           : [];
@@ -362,7 +374,7 @@ class MainScene extends Phaser.Scene {
         const radius = p.id === 'jupiter' || p.id === 'saturn' ? 68 : 62;
         const g = this.make.graphics({ x: 0, y: 0, add: false });
 
-        if (p.hasRings || idx === 0) {
+        if (p.hasRings) {
           g.lineStyle(4, 0xfde68a, 0.36);
           g.strokeEllipse(c, c, 192, 46);
         }
@@ -496,19 +508,15 @@ class MainScene extends Phaser.Scene {
     this.obstacles = [];
   }
 
-  getStage1Obstacles() {
+  getSystemObstacles() {
+    const sysData = this.activeSystem && this.activeSystem.data ? this.activeSystem.data : null;
+    if (!sysData) return [];
+
     const findPlanet = (id, fallbackX, fallbackY) =>
       this.planetZones.find((z) => z.data && z.data.id === id) || { x: fallbackX, y: fallbackY };
 
-    const moonsCfg =
-      typeof SOLAR_SYSTEM_DATA !== 'undefined' && Array.isArray(SOLAR_SYSTEM_DATA.moons)
-        ? SOLAR_SYSTEM_DATA.moons
-        : [];
-    const beltCfg =
-      typeof SOLAR_SYSTEM_DATA !== 'undefined' && Array.isArray(SOLAR_SYSTEM_DATA.asteroidBelt)
-        ? SOLAR_SYSTEM_DATA.asteroidBelt
-        : [];
-
+    const moonsCfg = Array.isArray(sysData.moons) ? sysData.moons : [];
+    const beltCfg = Array.isArray(sysData.asteroidBelt) ? sysData.asteroidBelt : [];
     const list = [];
 
     moonsCfg.forEach((m) => {
@@ -544,10 +552,7 @@ class MainScene extends Phaser.Scene {
   }
 
   spawnConfiguredObstacles(stage) {
-    const list =
-      this.currentStageIndex === 0
-        ? this.getStage1Obstacles(stage)
-        : stage.obstacles || [];
+    const list = stage.useSystemLayout ? this.getSystemObstacles() : stage.obstacles || [];
 
     list.forEach((cfg) => {
       const tex =
