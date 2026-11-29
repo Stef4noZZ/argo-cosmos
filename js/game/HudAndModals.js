@@ -66,7 +66,16 @@ class HudAndModals {
     if (sc.missionModalOpen && sc.ship) {
       sc.ship.setVelocity(0, 0);
       sc.ship.setAcceleration(0, 0);
-      this.updateMissionHud(sc.time ? sc.time.now : 0);
+      this.updateMissionHud(
+        sc.time ? sc.time.now : 0,
+        sc.getEffectiveMissionTime ? sc.getEffectiveMissionTime() : 0
+      );
+    } else if (!sc.missionModalOpen && sc.ship) {
+      sc.lastFrameTime = sc.time ? sc.time.now : 0;
+      this.updateMissionHud(
+        sc.time ? sc.time.now : 0,
+        sc.getEffectiveMissionTime ? sc.getEffectiveMissionTime() : 0
+      );
     }
   }
 

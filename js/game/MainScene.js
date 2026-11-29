@@ -6,14 +6,14 @@ class MainScene extends Phaser.Scene {
 
     this.revealRadius = 250;
 
-    this.cruiseMaxSpeed = 85;
-    this.boostMaxSpeed = 330;
+    this.cruiseMaxSpeed = 40;
+    this.boostMaxSpeed = 400;
     this.cruiseAccel = 135;
     this.boostAccel = 520;
 
-    this.laserCooldownMs = 460;
+    this.laserCooldownMs = 800;
     this.boostDurationMs = 1800;
-    this.boostCooldownMs = 5500;
+    this.boostCooldownMs = 3600;
 
     this.missionStartTime = 0;
     this.missionElapsedMs = 0;
@@ -47,6 +47,13 @@ class MainScene extends Phaser.Scene {
 
     this.fogAndMap = new FogAndMap(this);
     this.hudAndModals = new HudAndModals(this);
+
+    this.missionStartTime = 0;
+    this.missionElapsedMs = 0;
+    this.missionBonusSavedMs = 0;
+    this.missionTimerStarted = false;
+    this.lastFrameTime = 0;
+    this.lastHudTickTime = 0;
   }
 
   create() {
@@ -554,6 +561,13 @@ class MainScene extends Phaser.Scene {
     this.fogAndMap.revealFogAt(this.ship.x, this.ship.y);
     this.hudAndModals.updateMissionHud(this.time.now);
     this.hudAndModals.toggleMissionModal(true);
+
+    this.missionStartTime = 0;
+    this.missionElapsedMs = 0;
+    this.missionBonusSavedMs = 0;
+    this.missionTimerStarted = false;
+    this.lastFrameTime = this.time ? this.time.now : 0;
+    this.lastHudTickTime = 0;
   }
 
   setupControls() {
@@ -598,9 +612,10 @@ class MainScene extends Phaser.Scene {
       const prevHull = this.hull;
       this.hull = Math.min(this.maxHull, this.hull + 25);
       this.boostCooldownUntil = 0;
+      this.missionBonusSavedMs += 4000;
       const repaired = this.hull - prevHull;
-      feedbackEl.innerHTML = `<span class="feedback-ok">✓</span> ${char.name}: ${planet.successText} (Ενίσχυση: +${repaired}% κύτος, Boost έτοιμο)`;
-      this.hudAndModals.updateMissionHud(this.time.now);
+      feedbackEl.innerHTML = `<span class="feedback-ok">✓</span> ${char.name}: ${planet.successText} (Ενίσχυση: +${repaired}% κύτος, -4s χρόνος, Boost έτοιμο)`;
+      this.hudAndModals.updateMissionHud(this.time.now, this.getEffectiveMissionTime());
     } else {
       feedbackEl.innerHTML = `<span class="feedback-ok">✓</span> ${char.name}: ${planet.successText} (Η ενίσχυση του πλανήτη έχει ήδη ληφθεί).`;
     }
@@ -633,7 +648,7 @@ class MainScene extends Phaser.Scene {
     this.physics.add.existing(bolt);
     bolt.body.setVelocity(Math.cos(angle) * 620, Math.sin(angle) * 620);
 
-    this.time.delayedCall(950, () => {
+    this.time.delayedCall(400, () => {
       if (bolt && bolt.active) bolt.destroy();
     });
 
@@ -700,15 +715,39 @@ class MainScene extends Phaser.Scene {
       const distA = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointA.x, stage.pointA.y);
       if (distA <= 62) {
         this.missionPhase = 'COMPLETED';
-        this.missionElapsedMs = Math.max(0, this.time.now - this.missionStartTime);
+        const finalTime = this.getEffectiveMissionTime();
         this.burstParticles.emitParticleAt(stage.pointA.x, stage.pointA.y, 28);
-        this.hudAndModals.updateMissionHud(this.time.now, this.missionElapsedMs);
-        this.hudAndModals.openStageCompleteModal(stage, this.missionElapsedMs);
+        this.hudAndModals.updateMissionHud(this.time.now, finalTime);
+        this.hudAndModals.openStageCompleteModal(stage, finalTime);
       }
     }
   }
 
+  getEffectiveMissionTime() {
+    return Math.max(0, this.missionElapsedMs - this.missionBonusSavedMs);
+  }
+
   update(time) {
+    const dt = this.lastFrameTime > 0 ? Math.max(0, time - this.lastFrameTime) : 0;
+    this.lastFrameTime = time;
+
+    const flightPaused =
+      this.missionPhase === 'COMPLETED' ||
+      this.missionModalOpen ||
+      this.modalOpen ||
+      this.mapOpen ||
+      this.completeModalOpen;
+
+    if (!flightPaused) {
+      this.missionTimerStarted = true;
+      this.missionElapsedMs += dt;
+    }
+
+    if (time - this.lastHudTickTime >= 100) {
+      this.lastHudTickTime = time;
+      this.hudAndModals.updateMissionHud(time, this.getEffectiveMissionTime());
+    }
+
     this.planetSprites.forEach((img, idx) => {
       img.rotation += idx % 2 === 0 ? 0.0008 : -0.0006;
     });
@@ -718,13 +757,7 @@ class MainScene extends Phaser.Scene {
       this.pointBSprite.setScale(1 + Math.cos(time * 0.004) * 0.1);
     }
 
-    if (this.missionPhase !== 'COMPLETED') {
-      this.missionElapsedMs = Math.max(0, time - this.missionStartTime);
-      if (time - this.lastHudTickTime >= 100) {
-        this.lastHudTickTime = time;
-        this.hudAndModals.updateMissionHud(time, this.missionElapsedMs);
-      }
-    }
+
 
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
@@ -809,7 +842,7 @@ class MainScene extends Phaser.Scene {
     const shieldHeld = Boolean(this.keys.shift.isDown || padShieldHeld);
     if (shieldHeld !== this.shieldActive) {
       this.shieldActive = shieldHeld;
-      this.hudAndModals.updateMissionHud(time);
+      this.hudAndModals.updateMissionHud(time, this.getEffectiveMissionTime());
     }
 
     let moveX = 0;
