@@ -70,7 +70,17 @@ class HudAndModals {
     }
   }
 
-  openStageCompleteModal(stage) {
+  formatMissionTime(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    const tenths = Math.floor((Math.max(0, ms) % 1000) / 100);
+    const mm = String(mins).padStart(2, '0');
+    const ss = String(secs).padStart(2, '0');
+    return `${mm}:${ss}.${tenths}`;
+  }
+
+  openStageCompleteModal(stage, elapsedMs = 0) {
     const sc = this.scene;
     sc.completeModalOpen = true;
     sc.ship.setVelocity(0, 0);
@@ -79,11 +89,15 @@ class HudAndModals {
     const overlay = document.getElementById('stage-complete-overlay');
     const titleEl = document.getElementById('complete-title');
     const summaryEl = document.getElementById('complete-summary');
+    const timeEl = document.getElementById('complete-time');
     const nextBtn = document.getElementById('next-stage-btn');
 
     if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
     if (summaryEl) {
       summaryEl.textContent = `Επιστρέψατε με ασφάλεια στο Σημείο Α (Κύτος: ${Math.max(0, sc.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
+    }
+    if (timeEl) {
+      timeEl.textContent = `Χρόνος Ολοκλήρωσης: ${this.formatMissionTime(elapsedMs)}`;
     }
     if (nextBtn) {
       const nextStage = sc.stages[(sc.currentStageIndex + 1) % sc.stages.length];
@@ -100,7 +114,7 @@ class HudAndModals {
     if (overlay) overlay.classList.add('hidden');
   }
 
-  updateMissionHud(time = 0) {
+  updateMissionHud(time = 0, elapsedMs = 0) {
     const sc = this.scene;
     const stage = sc.stages[sc.currentStageIndex];
     const badgeEl = document.getElementById('stage-badge');
@@ -108,6 +122,8 @@ class HudAndModals {
     const metaEl = document.getElementById('mission-card-meta');
     const statusEl = document.getElementById('mission-status');
     const sysEl = document.getElementById('systems-status');
+    const boostLabelEl = document.getElementById('boost-label');
+    const boostFillEl = document.getElementById('boost-bar-fill');
 
     const activeText =
       sc.missionPhase === 'TO_B'
@@ -116,9 +132,6 @@ class HudAndModals {
           ? stage.returnText
           : stage.completeText;
 
-    if (badgeEl) badgeEl.textContent = `${stage.name} • ${stage.difficulty}`;
-    if (objEl) objEl.textContent = activeText;
-
     const phaseLabel =
       sc.missionPhase === 'TO_B'
         ? 'Πορεία: Προς Σήμα Β'
@@ -126,14 +139,20 @@ class HudAndModals {
           ? 'Πορεία: Επιστροφή στο Σημείο Α'
           : 'Κατάσταση: Ολοκληρώθηκε';
 
+    const formattedTime = this.formatMissionTime(elapsedMs);
+
+    if (badgeEl) badgeEl.textContent = `${stage.name} • ${stage.difficulty}`;
+    if (objEl) objEl.textContent = activeText;
+
     if (metaEl) {
-      metaEl.textContent = `${phaseLabel} • Κύτος Σκάφους: ${Math.max(0, sc.hull)}%`;
+      metaEl.textContent = `${phaseLabel} • Χρόνος: ${formattedTime} • Κύτος Σκάφους: ${Math.max(0, sc.hull)}%`;
     }
     if (statusEl) {
-      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, sc.hull)}% • ${stage.name}`;
+      statusEl.textContent = `${phaseLabel} • Χρόνος: ${formattedTime} • Σκάφος: ${Math.max(0, sc.hull)}% • ${stage.name}`;
     }
+
     if (sysEl) {
-      const shieldState = time < sc.shieldActiveUntil ? 'Ενεργή' : 'Έτοιμη';
+      const shieldState = sc.shieldActive ? 'Ενεργή' : 'Έτοιμη';
       const boostState =
         time < sc.boostActiveUntil
           ? 'Ενεργό'
@@ -142,6 +161,26 @@ class HudAndModals {
             : 'Έτοιμο';
       const lightState = sc.headlightsOn ? 'Ανοιχτά' : 'Κλειστά';
       sysEl.textContent = `Ασπίδα: ${shieldState} • Λέιζερ: Έτοιμο • Boost: ${boostState} • Φώτα: ${lightState}`;
+    }
+
+    if (boostLabelEl && boostFillEl) {
+      if (time < sc.boostActiveUntil) {
+        boostLabelEl.textContent = 'Boost: Ενεργό';
+        boostFillEl.style.width = '100%';
+        boostFillEl.className = 'boost-bar-fill active';
+      } else if (time < sc.boostCooldownUntil) {
+        const remSec = Math.max(0.1, (sc.boostCooldownUntil - time) / 1000).toFixed(1);
+        const totalCd = Math.max(1, sc.boostCooldownMs || 5500);
+        const elapsed = Math.max(0, totalCd - (sc.boostCooldownUntil - time));
+        const pct = Math.min(100, Math.round((elapsed / totalCd) * 100));
+        boostLabelEl.textContent = `Boost: Φόρτιση (${remSec}s)`;
+        boostFillEl.style.width = `${pct}%`;
+        boostFillEl.className = 'boost-bar-fill cooling';
+      } else {
+        boostLabelEl.textContent = 'Boost: Έτοιμο [C / Square]';
+        boostFillEl.style.width = '100%';
+        boostFillEl.className = 'boost-bar-fill';
+      }
     }
   }
 

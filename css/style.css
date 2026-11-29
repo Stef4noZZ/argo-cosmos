@@ -387,3 +387,72 @@ body {
     display: none;
   }
 }
+
+.crew-btn .name,
+.crew-btn .role {
+  display: block;
+}
+
+.crew-btn .name {
+  margin-bottom: 2px;
+}
+
+.feedback-ok {
+  color: #34d399;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.feedback-warn {
+  color: #fbbf24;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+#boost-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(7, 12, 24, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  max-width: 560px;
+}
+
+.boost-bar-track {
+  width: 96px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.boost-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: #38bdf8;
+  transition: width 0.08s linear, background-color 0.12s ease;
+}
+
+.boost-bar-fill.cooling {
+  background: #f59e0b;
+}
+
+.boost-bar-fill.active {
+  background: #34d399;
+}
+
+#complete-time {
+  background: rgba(9, 15, 28, 0.88);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #6ee7b7;
+}

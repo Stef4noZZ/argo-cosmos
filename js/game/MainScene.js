@@ -12,6 +12,12 @@ class MainScene extends Phaser.Scene {
     this.boostAccel = 520;
 
     this.laserCooldownMs = 460;
+    this.boostDurationMs = 1800;
+    this.boostCooldownMs = 5500;
+
+    this.missionStartTime = 0;
+    this.missionElapsedMs = 0;
+    this.lastHudTickTime = 0;
 
     this.lasers = [];
     this.obstacles = [];
@@ -19,7 +25,7 @@ class MainScene extends Phaser.Scene {
     this.planetZones = [];
 
     this.lastShotTime = 0;
-    this.shieldActiveUntil = 0;
+    this.shieldActive = false;
     this.boostActiveUntil = 0;
     this.boostCooldownUntil = 0;
     this.invulnUntil = 0;
@@ -147,17 +153,18 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
+    // Μωβ διαμαντάκι
     if (!this.textures.exists('crystal-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
-      g.fillStyle(0x0284c7, 0.16);
-      g.fillCircle(28, 28, 24);
-      g.fillStyle(0x0ea5e9, 0.85);
-      g.fillRect(14, 14, 28, 28);
-      g.lineStyle(1.8, 0xbae6fd, 0.8);
-      g.strokeRect(14, 14, 28, 28);
-      g.fillStyle(0xe0f2fe, 0.5);
-      g.fillCircle(28, 28, 5);
-      g.generateTexture('crystal-tex', 56, 56);
+      g.fillStyle(0x4c1d95, 0.22);
+      g.fillCircle(26, 26, 23);
+      g.fillStyle(0x7e22ce, 0.92);
+      g.fillTriangle(26, 5, 43, 26, 9, 26);
+      g.fillTriangle(26, 47, 43, 26, 9, 26);
+      g.lineStyle(1.6, 0xd8b4fe, 0.75);
+      g.strokeTriangle(26, 5, 43, 26, 9, 26);
+      g.strokeTriangle(26, 47, 43, 26, 9, 26);
+      g.generateTexture('crystal-tex', 52, 52);
       g.destroy();
     }
 
@@ -412,6 +419,11 @@ class MainScene extends Phaser.Scene {
     this.ship.setMaxVelocity(this.cruiseMaxSpeed);
     this.ship.setCollideWorldBounds(true);
 
+    // Δαχτυλίδι ένδειξης διαθεσιμότητας Boost γύρω από το σκάφος
+    this.boostReadyRing = this.add.circle(0, 0, 34).setDepth(7);
+    this.boostReadyRing.setStrokeStyle(1.5, 0x38bdf8, 0.45);
+    this.boostReadyRing.setFillStyle(0x38bdf8, 0);
+
     this.shieldGraphic = this.add.circle(0, 0, 40, 0x38bdf8, 0.22).setDepth(9);
     this.shieldGraphic.setStrokeStyle(2, 0x7dd3fc, 0.92);
     this.shieldGraphic.setVisible(false);
@@ -517,7 +529,12 @@ class MainScene extends Phaser.Scene {
 
     this.missionPhase = 'TO_B';
     if (fullHeal) this.hull = this.maxHull;
+    this.shieldActive = false;
     this.hudAndModals.closeStageCompleteModal();
+
+    this.missionStartTime = this.time ? this.time.now : 0;
+    this.missionElapsedMs = 0;
+    this.lastHudTickTime = 0;
 
     this.ship.setPosition(stage.pointA.x, stage.pointA.y);
     this.ship.setVelocity(0, 0);
@@ -572,7 +589,7 @@ class MainScene extends Phaser.Scene {
     const zone = this.planetZones.find((z) => z.data && z.data.id === planet.id);
 
     if (!isBest) {
-      feedbackEl.textContent = `• ${char.name}: ${planet.hintText}`;
+      feedbackEl.innerHTML = `<span class="feedback-warn">•</span> ${char.name}: ${planet.hintText}`;
       return;
     }
 
@@ -580,13 +597,12 @@ class MainScene extends Phaser.Scene {
       zone.rewardUsed = true;
       const prevHull = this.hull;
       this.hull = Math.min(this.maxHull, this.hull + 25);
-      this.shieldActiveUntil = Math.max(this.shieldActiveUntil, this.time.now + 3000);
       this.boostCooldownUntil = 0;
       const repaired = this.hull - prevHull;
-      feedbackEl.textContent = `✓ ${char.name}: ${planet.successText} (Ενίσχυση: +${repaired}% κύτος, Ασπίδα 3s, Boost έτοιμο)`;
+      feedbackEl.innerHTML = `<span class="feedback-ok">✓</span> ${char.name}: ${planet.successText} (Ενίσχυση: +${repaired}% κύτος, Boost έτοιμο)`;
       this.hudAndModals.updateMissionHud(this.time.now);
     } else {
-      feedbackEl.textContent = `✓ ${char.name}: ${planet.successText} (Η ενίσχυση του πλανήτη έχει ήδη ληφθεί).`;
+      feedbackEl.innerHTML = `<span class="feedback-ok">✓</span> ${char.name}: ${planet.successText} (Η ενίσχυση του πλανήτη έχει ήδη ληφθεί).`;
     }
   }
 
@@ -605,6 +621,7 @@ class MainScene extends Phaser.Scene {
   }
 
   fireLaser(time) {
+    if (this.shieldActive) return;
     if (time - this.lastShotTime < this.laserCooldownMs) return;
     this.lastShotTime = time;
 
@@ -623,15 +640,11 @@ class MainScene extends Phaser.Scene {
     this.lasers.push(bolt);
   }
 
-  activateShield(time) {
-    this.shieldActiveUntil = Math.max(this.shieldActiveUntil, time + 1800);
-    this.hudAndModals.updateMissionHud(time);
-  }
-
   activateBoost(time) {
+    if (this.shieldActive) return;
     if (time < this.boostCooldownUntil) return;
-    this.boostActiveUntil = time + 1800;
-    this.boostCooldownUntil = time + 2600;
+    this.boostActiveUntil = time + this.boostDurationMs;
+    this.boostCooldownUntil = time + this.boostCooldownMs + this.boostCooldownMs;
     this.hudAndModals.updateMissionHud(time);
   }
 
@@ -687,9 +700,10 @@ class MainScene extends Phaser.Scene {
       const distA = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointA.x, stage.pointA.y);
       if (distA <= 62) {
         this.missionPhase = 'COMPLETED';
+        this.missionElapsedMs = Math.max(0, this.time.now - this.missionStartTime);
         this.burstParticles.emitParticleAt(stage.pointA.x, stage.pointA.y, 28);
-        this.hudAndModals.updateMissionHud(this.time.now);
-        this.hudAndModals.openStageCompleteModal(stage);
+        this.hudAndModals.updateMissionHud(this.time.now, this.missionElapsedMs);
+        this.hudAndModals.openStageCompleteModal(stage, this.missionElapsedMs);
       }
     }
   }
@@ -704,6 +718,14 @@ class MainScene extends Phaser.Scene {
       this.pointBSprite.setScale(1 + Math.cos(time * 0.004) * 0.1);
     }
 
+    if (this.missionPhase !== 'COMPLETED') {
+      this.missionElapsedMs = Math.max(0, time - this.missionStartTime);
+      if (time - this.lastHudTickTime >= 100) {
+        this.lastHudTickTime = time;
+        this.hudAndModals.updateMissionHud(time, this.missionElapsedMs);
+      }
+    }
+
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
       if (ob.kind === 'moving' && ob.orbitR > 0) {
@@ -714,19 +736,21 @@ class MainScene extends Phaser.Scene {
         ob.sprite.x = ob.baseX + Math.cos(time * ob.speed + ob.phase) * ob.rx;
         ob.sprite.y = ob.baseY + Math.sin(time * ob.speed + ob.phase) * ob.ry;
       } else if (ob.kind === 'crystal') {
-        ob.sprite.rotation += 0.004;
+        ob.sprite.rotation += 0.012;
       }
     });
 
     const pad = this.input.gamepad && this.input.gamepad.pad1;
 
     if (this.modalOpen) {
+      this.shieldActive = false;
       this.hudAndModals.handleModalGamepad(time, pad);
       this.syncPadButtons(pad);
       return;
     }
 
     if (this.completeModalOpen) {
+      this.shieldActive = false;
       if (this.isPadButtonJustPressed(pad, 0) || this.isPadButtonJustPressed(pad, 9)) {
         this.hudAndModals.closeStageCompleteModal();
         this.goToNextStage();
@@ -740,6 +764,7 @@ class MainScene extends Phaser.Scene {
     }
 
     if (this.missionModalOpen) {
+      this.shieldActive = false;
       if (
         Phaser.Input.Keyboard.JustDown(this.keys.esc) ||
         this.isPadButtonJustPressed(pad, 1) ||
@@ -763,6 +788,7 @@ class MainScene extends Phaser.Scene {
     }
 
     if (this.mapOpen) {
+      this.shieldActive = false;
       this.syncPadButtons(pad);
       return;
     }
@@ -776,6 +802,14 @@ class MainScene extends Phaser.Scene {
     const nextStagePad = this.isPadButtonJustPressed(pad, 9);
     if (nextStageKey || nextStagePad) {
       this.goToNextStage();
+    }
+
+    // Η ασπίδα ενεργοποιείται ΜΟΝΟ όσο κρατιέται πατημένο το Shift ή το B/Circle
+    const padShieldHeld = Boolean(pad && pad.buttons && pad.buttons[1] && pad.buttons[1].pressed);
+    const shieldHeld = Boolean(this.keys.shift.isDown || padShieldHeld);
+    if (shieldHeld !== this.shieldActive) {
+      this.shieldActive = shieldHeld;
+      this.hudAndModals.updateMissionHud(time);
     }
 
     let moveX = 0;
@@ -801,18 +835,16 @@ class MainScene extends Phaser.Scene {
         if (pad.buttons[13] && pad.buttons[13].pressed) moveY += 1;
       }
 
-      if (pad.buttons[0] && pad.buttons[0].pressed) this.fireLaser(time);
-      if (pad.buttons[1] && pad.buttons[1].pressed) this.activateShield(time);
-      if (this.isPadButtonJustPressed(pad, 2)) this.activateBoost(time);
+      if (!this.shieldActive && pad.buttons[0] && pad.buttons[0].pressed) this.fireLaser(time);
+      if (!this.shieldActive && this.isPadButtonJustPressed(pad, 2)) this.activateBoost(time);
       if (this.isPadButtonJustPressed(pad, 5)) this.toggleHeadlights();
     }
 
-    if (this.keys.space.isDown) this.fireLaser(time);
-    if (this.keys.shift.isDown) this.activateShield(time);
-    if (Phaser.Input.Keyboard.JustDown(this.keys.c)) this.activateBoost(time);
+    if (!this.shieldActive && this.keys.space.isDown) this.fireLaser(time);
+    if (!this.shieldActive && Phaser.Input.Keyboard.JustDown(this.keys.c)) this.activateBoost(time);
     if (Phaser.Input.Keyboard.JustDown(this.keys.l)) this.toggleHeadlights();
 
-    const boostOn = time < this.boostActiveUntil;
+    const boostOn = !this.shieldActive && time < this.boostActiveUntil;
     const currentMaxSpeed = boostOn ? this.boostMaxSpeed : this.cruiseMaxSpeed;
     const currentAccel = boostOn ? this.boostAccel : this.cruiseAccel;
     this.ship.setMaxVelocity(currentMaxSpeed);
@@ -842,9 +874,18 @@ class MainScene extends Phaser.Scene {
       this.headlight.setScale(boostOn ? 1.2 : 1, boostOn ? 1.1 : 1);
     }
 
-    const shieldOn = time < this.shieldActiveUntil;
+    // Οπτική ένδειξη Boost γύρω από το σκάφος (έτοιμο / ενεργό / σε φόρτιση)
+    this.boostReadyRing.setPosition(this.ship.x, this.ship.y);
+    if (boostOn) {
+      this.boostReadyRing.setStrokeStyle(2.2, 0x34d399, 0.85);
+    } else if (time >= this.boostCooldownUntil && !this.shieldActive) {
+      this.boostReadyRing.setStrokeStyle(1.4, 0x38bdf8, 0.35);
+    } else {
+      this.boostReadyRing.setStrokeStyle(1.2, 0xf59e0b, 0.25);
+    }
+
     this.shieldGraphic.setPosition(this.ship.x, this.ship.y);
-    this.shieldGraphic.setVisible(shieldOn);
+    this.shieldGraphic.setVisible(this.shieldActive);
 
     this.lasers = this.lasers.filter((bolt) => bolt && bolt.active);
     for (const bolt of this.lasers) {
@@ -863,9 +904,9 @@ class MainScene extends Phaser.Scene {
 
     for (const ob of this.obstacles) {
       if (!ob || !ob.sprite || !ob.sprite.active) continue;
-      const hitRadius = 24 * ob.sprite.scaleX + (shieldOn ? 16 : 6);
+      const hitRadius = 24 * ob.sprite.scaleX + (this.shieldActive ? 16 : 6);
       if (Phaser.Math.Distance.Between(this.ship.x, this.ship.y, ob.sprite.x, ob.sprite.y) < hitRadius) {
-        this.handleShipObstacleHit(time, ob, shieldOn);
+        this.handleShipObstacleHit(time, ob, this.shieldActive);
         break;
       }
     }
