@@ -49,6 +49,7 @@ class MainScene extends Phaser.Scene {
 
     this.missionModalOpen = false;
     this.completeModalOpen = false;
+    this.restartModalOpen = false;
     this.mapOpen = false;
     this.activePlanet = null;
     this.modalOpen = false;
@@ -74,6 +75,7 @@ class MainScene extends Phaser.Scene {
     this.createStageVisuals();
     this.fogAndMap.init();
     this.hudAndModals.init();
+    this.setupRestartModal();
     this.setupControls();
     this.loadStage(0, true);
 
@@ -83,6 +85,61 @@ class MainScene extends Phaser.Scene {
     this.scale.on('resize', (gameSize) => {
       this.cameras.resize(gameSize.width, gameSize.height);
     });
+  }
+
+  setupRestartModal() {
+    const confirmBtn = document.getElementById('confirm-restart-btn');
+    const cancelBtn = document.getElementById('cancel-restart-btn');
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', () => {
+        this.restartCurrentStage();
+      });
+    }
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        this.closeRestartModal();
+      });
+    }
+  }
+
+  openRestartModal() {
+    if (this.restartModalOpen) return;
+    const overlay = document.getElementById('restart-confirm-overlay');
+    const summaryEl = document.getElementById('restart-summary');
+    const stage = this.stages[this.currentStageIndex];
+
+    if (summaryEl && stage) {
+      summaryEl.textContent = `Η αποστολή "${stage.name}" θα ξεκινήσει από την αρχή με πλήρες κύτος και μηδενισμένο χρόνο.`;
+    }
+
+    this.restartModalOpen = true;
+    this.shieldActive = false;
+    if (this.ship) {
+      this.ship.setVelocity(0, 0);
+      this.ship.setAcceleration(0, 0);
+    }
+    if (overlay) {
+      overlay.classList.remove('hidden');
+    }
+  }
+
+  closeRestartModal() {
+    if (!this.restartModalOpen) return;
+    const overlay = document.getElementById('restart-confirm-overlay');
+    this.restartModalOpen = false;
+    if (overlay) {
+      overlay.classList.add('hidden');
+    }
+    if (this.time) {
+      this.lastFrameTime = this.time.now;
+    }
+  }
+
+  restartCurrentStage() {
+    this.closeRestartModal();
+    this.loadStage(this.currentStageIndex, true);
   }
 
   createTextures() {
@@ -594,6 +651,7 @@ class MainScene extends Phaser.Scene {
     this.missionPhase = 'TO_B';
     if (fullHeal) this.hull = this.maxHull;
     this.shieldActive = false;
+    this.closeRestartModal();
     this.hudAndModals.closeStageCompleteModal();
 
     this.missionStartTime = 0;
@@ -787,6 +845,7 @@ class MainScene extends Phaser.Scene {
     const flightPaused =
       this.missionPhase === 'COMPLETED' ||
       this.missionModalOpen ||
+      this.restartModalOpen ||
       this.modalOpen ||
       this.mapOpen ||
       this.completeModalOpen;
@@ -841,6 +900,21 @@ class MainScene extends Phaser.Scene {
     });
 
     const pad = this.input.gamepad && this.input.gamepad.pad1;
+
+    if (this.restartModalOpen) {
+      this.shieldActive = false;
+      if (this.isPadButtonJustPressed(pad, 0)) {
+        this.restartCurrentStage();
+      } else if (
+        Phaser.Input.Keyboard.JustDown(this.keys.esc) ||
+        this.isPadButtonJustPressed(pad, 1) ||
+        this.isPadButtonJustPressed(pad, 9)
+      ) {
+        this.closeRestartModal();
+      }
+      this.syncPadButtons(pad);
+      return;
+    }
 
     if (this.modalOpen) {
       this.shieldActive = false;
@@ -898,10 +972,10 @@ class MainScene extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.three)) this.loadStage(2, true);
     if (Phaser.Input.Keyboard.JustDown(this.keys.four)) this.loadStage(3, true);
 
-    const nextStageKey = Phaser.Input.Keyboard.JustDown(this.keys.n);
-    const nextStagePad = this.isPadButtonJustPressed(pad, 9);
-    if (nextStageKey || nextStagePad) {
-      this.goToNextStage();
+    const startKey = Phaser.Input.Keyboard.JustDown(this.keys.n);
+    const startPad = this.isPadButtonJustPressed(pad, 9);
+    if (startKey || startPad) {
+      this.openRestartModal();
     }
 
     const padShieldHeld = Boolean(pad && pad.buttons && pad.buttons[1] && pad.buttons[1].pressed);

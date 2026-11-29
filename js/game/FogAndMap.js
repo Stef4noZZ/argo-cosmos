@@ -181,29 +181,13 @@ class FogAndMap {
 
     if (this.fogCanvasTex) {
       ctx.save();
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.72;
       ctx.drawImage(this.fogCanvasTex.getCanvas(), 0, 0, w, h);
       ctx.restore();
     }
 
-    const sysSun = this.getActiveSystemSun(stage);
-    if (sysSun) {
-      const sxPos = sysSun.x ?? sc.worldW / 2;
-      const syPos = sysSun.y ?? sc.worldH / 2;
-      const sunX = (sxPos / sc.worldW) * w;
-      const sunY = (syPos / sc.worldH) * h;
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(sunX, sunY, 8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
     sc.planetZones.forEach((zone) => {
+      if (!zone.revealed) return;
       const px = (zone.x / sc.worldW) * w;
       const py = (zone.y / sc.worldH) * h;
       ctx.fillStyle = `#${zone.data.color.toString(16).padStart(6, '0')}`;
@@ -217,7 +201,7 @@ class FogAndMap {
     });
 
     sc.obstacles.forEach((ob) => {
-      if (!ob.sprite || !ob.sprite.active) return;
+      if (!ob.sprite || !ob.sprite.active || !ob.revealed) return;
       const ox = (ob.sprite.x / sc.worldW) * w;
       const oy = (ob.sprite.y / sc.worldH) * h;
       ctx.fillStyle =
@@ -228,17 +212,7 @@ class FogAndMap {
     });
 
     if (stage) {
-      const ax = (stage.pointA.x / sc.worldW) * w;
-      const ay = (stage.pointA.y / sc.worldH) * h;
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(ax, ay, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fde68a';
-      ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText('Α', ax + 9, ay + 4);
-
-      if (sc.missionPhase === 'TO_B') {
+      if (sc.missionPhase === 'TO_B' && stage.pointB) {
         const bx = (stage.pointB.x / sc.worldW) * w;
         const by = (stage.pointB.y / sc.worldH) * h;
         ctx.fillStyle = '#34d399';
@@ -246,7 +220,18 @@ class FogAndMap {
         ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#6ee7b7';
-        ctx.fillText('Β', bx + 9, by + 4);
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.fillText(stage.pointB.label || 'ΣΗΜΑ Β', bx + 9, by + 4);
+      } else if (sc.missionPhase === 'TO_A' && stage.pointA) {
+        const ax = (stage.pointA.x / sc.worldW) * w;
+        const ay = (stage.pointA.y / sc.worldH) * h;
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(ax, ay, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.fillText(stage.pointA.label || 'ΣΗΜΕΙΟ Α', ax + 9, ay + 4);
       }
     }
 
@@ -290,16 +275,16 @@ class FogAndMap {
     }
 
     if (stage) {
-      const ax = this.radarX + (stage.pointA.x / sc.worldW) * this.radarW;
-      const ay = this.radarY + (stage.pointA.y / sc.worldH) * this.radarH;
-      g.fillStyle(0xfbbf24, 1);
-      g.fillCircle(ax, ay, 3.2);
-
-      if (sc.missionPhase === 'TO_B') {
+      if (sc.missionPhase === 'TO_B' && stage.pointB) {
         const bx = this.radarX + (stage.pointB.x / sc.worldW) * this.radarW;
         const by = this.radarY + (stage.pointB.y / sc.worldH) * this.radarH;
         g.fillStyle(0x34d399, 1);
         g.fillCircle(bx, by, 3.8);
+      } else if (sc.missionPhase === 'TO_A' && stage.pointA) {
+        const ax = this.radarX + (stage.pointA.x / sc.worldW) * this.radarW;
+        const ay = this.radarY + (stage.pointA.y / sc.worldH) * this.radarH;
+        g.fillStyle(0xfbbf24, 1);
+        g.fillCircle(ax, ay, 3.5);
       }
     }
 
@@ -312,7 +297,7 @@ class FogAndMap {
     g.strokeRect(vx, vy, vw, vh);
 
     sc.planetZones.forEach((zone) => {
-      if (!zone.revealed && !sc.mapOpen) return;
+      if (!zone.revealed) return;
       const px = this.radarX + (zone.x / sc.worldW) * this.radarW;
       const py = this.radarY + (zone.y / sc.worldH) * this.radarH;
       g.fillStyle(zone.data.color, 0.85);
@@ -320,7 +305,7 @@ class FogAndMap {
     });
 
     sc.obstacles.forEach((ob) => {
-      if (!ob.sprite || !ob.sprite.active || (!ob.revealed && !sc.mapOpen)) return;
+      if (!ob.sprite || !ob.sprite.active || !ob.revealed) return;
       const ox = this.radarX + (ob.sprite.x / sc.worldW) * this.radarW;
       const oy = this.radarY + (ob.sprite.y / sc.worldH) * this.radarH;
       g.fillStyle(ob.kind === 'breakable' ? 0xf59e0b : 0xcbd5e1, 0.75);

@@ -104,9 +104,32 @@ body {
   padding: 16px;
 }
 
+#mission-modal-overlay,
+#stage-complete-overlay,
+#restart-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 5, 12, 0.74);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 19;
+  padding: 16px;
+}
+
 #mission-modal-overlay.hidden,
-#stage-complete-overlay.hidden {
+#stage-complete-overlay.hidden,
+#restart-confirm-overlay.hidden {
   display: none;
+}
+
+#restart-confirm-overlay .complete-card p {
+  margin-bottom: 20px;
+}
+
+#restart-confirm-overlay .complete-actions {
+  margin-top: 18px;
+  gap: 12px;
 }
 
 .center-mission-card,
