@@ -1,0 +1,269 @@
+class HudAndModals {
+  constructor(scene) {
+    this.scene = scene;
+    this.modalButtons = [];
+    this.selectedModalIndex = 0;
+    this.lastUiNavTime = 0;
+  }
+
+  init() {
+    this.setupHudButtons();
+    this.setupPlanetModal();
+  }
+
+  setupHudButtons() {
+    const sc = this.scene;
+    const toggleMissionBtn = document.getElementById('toggle-mission-btn');
+    const closeMissionBtn = document.getElementById('close-mission-btn');
+    const resumeMissionBtn = document.getElementById('resume-mission-btn');
+    const toggleMapBtn = document.getElementById('toggle-map-btn');
+    const nextStageBtn = document.getElementById('next-stage-btn');
+    const replayStageBtn = document.getElementById('replay-stage-btn');
+
+    if (toggleMissionBtn) {
+      toggleMissionBtn.addEventListener('click', () => this.toggleMissionModal());
+    }
+    if (closeMissionBtn) {
+      closeMissionBtn.addEventListener('click', () => this.toggleMissionModal(false));
+    }
+    if (resumeMissionBtn) {
+      resumeMissionBtn.addEventListener('click', () => this.toggleMissionModal(false));
+    }
+    if (toggleMapBtn) {
+      toggleMapBtn.addEventListener('click', () => sc.fogAndMap.toggleSectorMap());
+    }
+    if (nextStageBtn) {
+      nextStageBtn.addEventListener('click', () => {
+        this.closeStageCompleteModal();
+        sc.goToNextStage();
+      });
+    }
+    if (replayStageBtn) {
+      replayStageBtn.addEventListener('click', () => {
+        this.closeStageCompleteModal();
+        sc.loadStage(sc.currentStageIndex, true);
+      });
+    }
+  }
+
+  setupPlanetModal() {
+    const closeBtn = document.getElementById('close-modal-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => this.closePlanetModal());
+    }
+  }
+
+  toggleMissionModal(forceState) {
+    const sc = this.scene;
+    const nextState = typeof forceState === 'boolean' ? forceState : !sc.missionModalOpen;
+    sc.missionModalOpen = nextState;
+
+    const overlay = document.getElementById('mission-modal-overlay');
+    if (overlay) {
+      overlay.classList.toggle('hidden', !sc.missionModalOpen);
+    }
+
+    if (sc.missionModalOpen && sc.ship) {
+      sc.ship.setVelocity(0, 0);
+      sc.ship.setAcceleration(0, 0);
+      this.updateMissionHud(sc.time ? sc.time.now : 0);
+    }
+  }
+
+  openStageCompleteModal(stage) {
+    const sc = this.scene;
+    sc.completeModalOpen = true;
+    sc.ship.setVelocity(0, 0);
+    sc.ship.setAcceleration(0, 0);
+
+    const overlay = document.getElementById('stage-complete-overlay');
+    const titleEl = document.getElementById('complete-title');
+    const summaryEl = document.getElementById('complete-summary');
+    const nextBtn = document.getElementById('next-stage-btn');
+
+    if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
+    if (summaryEl) {
+      summaryEl.textContent = `Επιστρέψατε με ασφάλεια στο Σημείο Α (Κύτος: ${Math.max(0, sc.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
+    }
+    if (nextBtn) {
+      const nextStage = sc.stages[(sc.currentStageIndex + 1) % sc.stages.length];
+      nextBtn.textContent = `Επόμενη Αποστολή (${nextStage.name})`;
+    }
+    if (overlay) {
+      overlay.classList.remove('hidden');
+    }
+  }
+
+  closeStageCompleteModal() {
+    this.scene.completeModalOpen = false;
+    const overlay = document.getElementById('stage-complete-overlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
+  updateMissionHud(time = 0) {
+    const sc = this.scene;
+    const stage = sc.stages[sc.currentStageIndex];
+    const badgeEl = document.getElementById('stage-badge');
+    const objEl = document.getElementById('mission-objective');
+    const metaEl = document.getElementById('mission-card-meta');
+    const statusEl = document.getElementById('mission-status');
+    const sysEl = document.getElementById('systems-status');
+
+    const activeText =
+      sc.missionPhase === 'TO_B'
+        ? stage.objective
+        : sc.missionPhase === 'TO_A'
+          ? stage.returnText
+          : stage.completeText;
+
+    if (badgeEl) badgeEl.textContent = `${stage.name} • ${stage.difficulty}`;
+    if (objEl) objEl.textContent = activeText;
+
+    const phaseLabel =
+      sc.missionPhase === 'TO_B'
+        ? 'Πορεία: Προς Σήμα Β'
+        : sc.missionPhase === 'TO_A'
+          ? 'Πορεία: Επιστροφή στο Σημείο Α'
+          : 'Κατάσταση: Ολοκληρώθηκε';
+
+    if (metaEl) {
+      metaEl.textContent = `${phaseLabel} • Κύτος Σκάφους: ${Math.max(0, sc.hull)}%`;
+    }
+    if (statusEl) {
+      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, sc.hull)}% • ${stage.name}`;
+    }
+    if (sysEl) {
+      const shieldState = time < sc.shieldActiveUntil ? 'Ενεργή' : 'Έτοιμη';
+      const boostState =
+        time < sc.boostActiveUntil
+          ? 'Ενεργό'
+          : time < sc.boostCooldownUntil
+            ? 'Φόρτιση'
+            : 'Έτοιμο';
+      const lightState = sc.headlightsOn ? 'Ανοιχτά' : 'Κλειστά';
+      sysEl.textContent = `Ασπίδα: ${shieldState} • Λέιζερ: Έτοιμο • Boost: ${boostState} • Φώτα: ${lightState}`;
+    }
+  }
+
+  openPlanetModal(planet) {
+    const sc = this.scene;
+    sc.modalOpen = true;
+    sc.activePlanet = planet;
+    sc.ship.setVelocity(0, 0);
+    sc.ship.setAcceleration(0, 0);
+
+    const modal = document.getElementById('mission-modal');
+    const titleEl = document.getElementById('planet-title');
+    const challengeEl = document.getElementById('planet-challenge');
+    const choicesEl = document.getElementById('crew-choices');
+    const feedbackEl = document.getElementById('mission-feedback');
+    const closeBtn = document.getElementById('close-modal-btn');
+
+    titleEl.textContent = `🪐 ${planet.name}`;
+    challengeEl.textContent = planet.challenge;
+    feedbackEl.textContent = 'Επίλεξε μέλος πληρώματος για ενίσχυση σκάφους & πλοήγησης.';
+    choicesEl.innerHTML = '';
+    this.modalButtons = [];
+
+    Object.values(CHARACTERS).forEach((char) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'crew-btn';
+      btn.innerHTML = `<span class="avatar">${char.avatar}</span><span class="name">${char.name}</span><span class="role">${char.role}</span>`;
+      btn.addEventListener('click', () => {
+        sc.applyCrewPlanetBonus(planet, char, feedbackEl);
+      });
+      choicesEl.appendChild(btn);
+      this.modalButtons.push(btn);
+    });
+
+    this.modalButtons.push(closeBtn);
+    this.selectedModalIndex = 0;
+    modal.classList.remove('hidden');
+    this.highlightModalButton();
+  }
+
+  getGridColumns() {
+    const choicesEl = document.getElementById('crew-choices');
+    if (!choicesEl) return 4;
+    const cols = getComputedStyle(choicesEl).gridTemplateColumns.split(' ').filter(Boolean).length;
+    return Math.max(1, cols);
+  }
+
+  moveModalSelection(dx, dy) {
+    const total = this.modalButtons.length;
+    if (total === 0) return;
+
+    const crewCount = total - 1;
+    const cols = this.getGridColumns();
+    const isOnCloseBtn = this.selectedModalIndex === total - 1;
+
+    if (dx !== 0) {
+      this.selectedModalIndex = (this.selectedModalIndex + dx + total) % total;
+    } else if (dy !== 0) {
+      if (isOnCloseBtn) {
+        if (dy < 0) {
+          const lastRowStart = Math.floor((crewCount - 1) / cols) * cols;
+          this.selectedModalIndex = Math.min(crewCount - 1, lastRowStart);
+        }
+      } else {
+        const nextIdx = this.selectedModalIndex + dy * cols;
+        if (nextIdx >= crewCount || nextIdx < 0) {
+          this.selectedModalIndex = total - 1;
+        } else {
+          this.selectedModalIndex = nextIdx;
+        }
+      }
+    }
+
+    this.highlightModalButton();
+  }
+
+  highlightModalButton() {
+    this.modalButtons.forEach((btn, idx) => {
+      const selected = idx === this.selectedModalIndex;
+      btn.classList.toggle('gamepad-selected', selected);
+      if (selected) {
+        btn.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  closePlanetModal() {
+    const sc = this.scene;
+    sc.modalOpen = false;
+    sc.activePlanet = null;
+    this.modalButtons.forEach((btn) => btn.classList.remove('gamepad-selected'));
+    document.getElementById('mission-modal').classList.add('hidden');
+  }
+
+  handleModalGamepad(time, pad) {
+    if (!pad || this.modalButtons.length === 0) return;
+
+    const deadzone = 0.45;
+    let dx = 0;
+    let dy = 0;
+
+    if (Math.abs(pad.leftStick.x) > deadzone) dx = Math.sign(pad.leftStick.x);
+    else if (pad.buttons[14] && pad.buttons[14].pressed) dx = -1;
+    else if (pad.buttons[15] && pad.buttons[15].pressed) dx = 1;
+
+    if (Math.abs(pad.leftStick.y) > deadzone) dy = Math.sign(pad.leftStick.y);
+    else if (pad.buttons[12] && pad.buttons[12].pressed) dy = -1;
+    else if (pad.buttons[13] && pad.buttons[13].pressed) dy = 1;
+
+    if ((dx !== 0 || dy !== 0) && time - this.lastUiNavTime > 190) {
+      this.lastUiNavTime = time;
+      this.moveModalSelection(dx, dy);
+    }
+
+    if (this.scene.isPadButtonJustPressed(pad, 0)) {
+      const target = this.modalButtons[this.selectedModalIndex];
+      if (target) target.click();
+    }
+
+    if (this.scene.isPadButtonJustPressed(pad, 1)) {
+      this.closePlanetModal();
+    }
+  }
+}

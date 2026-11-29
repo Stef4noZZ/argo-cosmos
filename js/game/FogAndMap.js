@@ -1,0 +1,284 @@
+class FogAndMap {
+  constructor(scene) {
+    this.scene = scene;
+    this.fogScale = 0.5;
+    this.fogW = Math.floor(scene.worldW * this.fogScale);
+    this.fogH = Math.floor(scene.worldH * this.fogScale);
+    this.fogCanvasTex = null;
+    this.fogCtx = null;
+    this.fogImage = null;
+
+    this.radarW = 160;
+    this.radarH = 120;
+    this.radarX = 0;
+    this.radarY = 14;
+    this.radarGraphics = null;
+  }
+
+  init() {
+    this.radarX = this.scene.scale.width - this.radarW - 16;
+    this.createExplorationFog();
+    this.createMiniRadar();
+  }
+
+  createExplorationFog() {
+    const texKey = 'exploration-fog-canvas';
+    if (this.scene.textures.exists(texKey)) {
+      this.scene.textures.remove(texKey);
+    }
+
+    this.fogCanvasTex = this.scene.textures.createCanvas(texKey, this.fogW, this.fogH);
+    this.fogCtx = this.fogCanvasTex.getContext();
+
+    this.fogImage = this.scene.add
+      .image(0, 0, texKey)
+      .setOrigin(0, 0)
+      .setDisplaySize(this.scene.worldW, this.scene.worldH)
+      .setDepth(10);
+
+    this.resetExplorationFog();
+  }
+
+  resetExplorationFog() {
+    if (!this.fogCtx || !this.fogCanvasTex) return;
+
+    const ctx = this.fogCtx;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, this.fogW, this.fogH);
+    ctx.fillStyle = 'rgba(4, 8, 18, 0.72)';
+    ctx.fillRect(0, 0, this.fogW, this.fogH);
+    this.fogCanvasTex.refresh();
+
+    this.scene.planetZones.forEach((z) => {
+      z.revealed = false;
+      z.rewardUsed = false;
+    });
+  }
+
+  revealFogAt(x, y) {
+    if (!this.fogCtx || !this.fogCanvasTex) return;
+
+    const fx = x * this.fogScale;
+    const fy = y * this.fogScale;
+    const fr = this.scene.revealRadius * this.fogScale;
+
+    const ctx = this.fogCtx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+
+    const grad = ctx.createRadialGradient(fx, fy, fr * 0.25, fx, fy, fr);
+    grad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    grad.addColorStop(0.65, 'rgba(0, 0, 0, 0.65)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    this.fogCanvasTex.refresh();
+
+    const reach = this.scene.revealRadius * 0.9;
+    this.scene.obstacles.forEach((ob) => {
+      if (!ob.sprite || !ob.sprite.active || ob.revealed) return;
+      if (Phaser.Math.Distance.Between(x, y, ob.sprite.x, ob.sprite.y) <= reach) {
+        ob.revealed = true;
+      }
+    });
+
+    this.scene.planetZones.forEach((zone) => {
+      if (zone.revealed) return;
+      if (Phaser.Math.Distance.Between(x, y, zone.x, zone.y) <= reach + zone.radius * 0.5) {
+        zone.revealed = true;
+      }
+    });
+
+    this.syncHiddenEntitiesVisibility();
+  }
+
+  syncHiddenEntitiesVisibility() {
+    const showAll = this.scene.mapOpen;
+
+    this.scene.obstacles.forEach((ob) => {
+      if (!ob.sprite || !ob.sprite.active) return;
+      ob.sprite.setVisible(showAll || Boolean(ob.revealed));
+    });
+
+    this.scene.planetZones.forEach((zone) => {
+      const visible = showAll || Boolean(zone.revealed);
+      if (zone.sprite) zone.sprite.setVisible(visible);
+      if (zone.halo) zone.halo.setVisible(visible);
+      if (zone.label) zone.label.setVisible(visible);
+    });
+  }
+
+  toggleSectorMap(forceState) {
+    const nextState = typeof forceState === 'boolean' ? forceState : !this.scene.mapOpen;
+    this.scene.mapOpen = nextState;
+
+    const overlay = document.getElementById('sector-map-overlay');
+    if (overlay) {
+      overlay.classList.toggle('hidden', !this.scene.mapOpen);
+    }
+
+    if (this.scene.mapOpen) {
+      this.scene.ship.setVelocity(0, 0);
+      this.scene.ship.setAcceleration(0, 0);
+      this.renderSectorMap();
+    }
+
+    this.syncHiddenEntitiesVisibility();
+  }
+
+  renderSectorMap() {
+    const canvas = document.getElementById('sector-map-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const sc = this.scene;
+    const stage = sc.stages[sc.currentStageIndex];
+    const titleEl = document.getElementById('sector-map-title');
+    if (titleEl && stage) titleEl.textContent = `ΧΑΡΤΗΣ — ${stage.name}`;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#040812';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+    ctx.lineWidth = 1;
+    for (let gx = 1; gx < 7; gx++) {
+      const x = (gx / 7) * w;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let gy = 1; gy < 6; gy++) {
+      const y = (gy / 6) * h;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    if (this.fogCanvasTex) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(this.fogCanvasTex.getCanvas(), 0, 0, w, h);
+      ctx.restore();
+    }
+
+    sc.planetZones.forEach((zone) => {
+      const px = (zone.x / sc.worldW) * w;
+      const py = (zone.y / sc.worldH) * h;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(zone.data.name, px + 9, py + 4);
+    });
+
+    sc.obstacles.forEach((ob) => {
+      if (!ob.sprite || !ob.sprite.active) return;
+      const ox = (ob.sprite.x / sc.worldW) * w;
+      const oy = (ob.sprite.y / sc.worldH) * h;
+      ctx.fillStyle =
+        ob.kind === 'breakable' ? '#94a3b8' : ob.kind === 'moving' ? '#cbd5e1' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(ox, oy, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    if (stage) {
+      const ax = (stage.pointA.x / sc.worldW) * w;
+      const ay = (stage.pointA.y / sc.worldH) * h;
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(ax, ay, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('Α', ax + 9, ay + 4);
+
+      if (sc.missionPhase === 'TO_B') {
+        const bx = (stage.pointB.x / sc.worldW) * w;
+        const by = (stage.pointB.y / sc.worldH) * h;
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#6ee7b7';
+        ctx.fillText('Β', bx + 9, by + 4);
+      }
+    }
+
+    const sx = (sc.ship.x / sc.worldW) * w;
+    const sy = (sc.ship.y / sc.worldH) * h;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  createMiniRadar() {
+    this.radarGraphics = this.scene.add.graphics();
+    this.radarGraphics.setScrollFactor(0);
+    this.radarGraphics.setDepth(15);
+
+    this.scene.scale.on('resize', (gameSize) => {
+      this.radarX = gameSize.width - this.radarW - 16;
+    });
+  }
+
+  updateMiniRadar() {
+    const g = this.radarGraphics;
+    const sc = this.scene;
+    g.clear();
+
+    g.fillStyle(0x070c18, 0.88);
+    g.lineStyle(1.2, 0xd97706, 0.4);
+    g.fillRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
+    g.strokeRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
+
+    const stage = sc.stages[sc.currentStageIndex];
+    if (stage) {
+      const ax = this.radarX + (stage.pointA.x / sc.worldW) * this.radarW;
+      const ay = this.radarY + (stage.pointA.y / sc.worldH) * this.radarH;
+      g.fillStyle(0xfbbf24, 1);
+      g.fillCircle(ax, ay, 3.2);
+
+      if (sc.missionPhase === 'TO_B') {
+        const bx = this.radarX + (stage.pointB.x / sc.worldW) * this.radarW;
+        const by = this.radarY + (stage.pointB.y / sc.worldH) * this.radarH;
+        g.fillStyle(0x34d399, 1);
+        g.fillCircle(bx, by, 3.8);
+      }
+    }
+
+    const cam = sc.cameras.main;
+    const vx = this.radarX + (cam.scrollX / sc.worldW) * this.radarW;
+    const vy = this.radarY + (cam.scrollY / sc.worldH) * this.radarH;
+    const vw = (cam.width / sc.worldW) * this.radarW;
+    const vh = (cam.height / sc.worldH) * this.radarH;
+    g.lineStyle(1, 0x94a3b8, 0.4);
+    g.strokeRect(vx, vy, vw, vh);
+
+    sc.planetZones.forEach((zone) => {
+      if (!zone.revealed && !sc.mapOpen) return;
+      const px = this.radarX + (zone.x / sc.worldW) * this.radarW;
+      const py = this.radarY + (zone.y / sc.worldH) * this.radarH;
+      g.fillStyle(zone.data.color, 0.85);
+      g.fillCircle(px, py, 3);
+    });
+
+    const sx = this.radarX + (sc.ship.x / sc.worldW) * this.radarW;
+    const sy = this.radarY + (sc.ship.y / sc.worldH) * this.radarH;
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(sx, sy, 3.2);
+  }
+}

@@ -4,16 +4,13 @@ class MainScene extends Phaser.Scene {
     this.worldW = 2800;
     this.worldH = 2100;
 
-    // Ακτίνα μόνιμου ανοίγματος ομίχλης εξερεύνησης γύρω από το σκάφος
     this.revealRadius = 250;
 
-    // Πιο αργή βασική ταχύτητα πλεύσης για πιο μετρημένη εξερεύνηση
     this.cruiseMaxSpeed = 85;
     this.boostMaxSpeed = 330;
     this.cruiseAccel = 135;
     this.boostAccel = 520;
 
-    // Πιο αργός ρυθμός βολής λέιζερ (ms ανάμεσα σε βολές)
     this.laserCooldownMs = 460;
 
     this.lasers = [];
@@ -33,17 +30,17 @@ class MainScene extends Phaser.Scene {
 
     this.stages = [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
     this.currentStageIndex = 0;
-    this.missionPhase = 'TO_B'; // 'TO_B' | 'TO_A' | 'COMPLETED'
+    this.missionPhase = 'TO_B';
 
     this.missionModalOpen = false;
     this.completeModalOpen = false;
     this.mapOpen = false;
     this.activePlanet = null;
     this.modalOpen = false;
-    this.modalButtons = [];
-    this.selectedModalIndex = 0;
-    this.lastUiNavTime = 0;
     this.prevPadButtons = {};
+
+    this.fogAndMap = new FogAndMap(this);
+    this.hudAndModals = new HudAndModals(this);
   }
 
   create() {
@@ -53,12 +50,10 @@ class MainScene extends Phaser.Scene {
     this.createAtmosphere();
     this.createPlanets();
     this.createStageVisuals();
-    this.createExplorationFog();
-    this.loadStage(0, true);
-    this.createMiniRadar();
+    this.fogAndMap.init();
+    this.hudAndModals.init();
     this.setupControls();
-    this.setupHudButtons();
-    this.setupModal();
+    this.loadStage(0, true);
 
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
     this.cameras.main.startFollow(this.ship, true, 0.055, 0.055);
@@ -139,7 +134,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // Δορυφόρος / βράχος σε τροχιά
     if (!this.textures.exists('moving-rock-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0x475569, 0.95);
@@ -153,7 +147,6 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // Κρυσταλλικός σχηματισμός (σταθερό ενεργειακό/κρυσταλλικό εμπόδιο)
     if (!this.textures.exists('crystal-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0x0284c7, 0.16);
@@ -340,12 +333,15 @@ class MainScene extends Phaser.Scene {
       }
 
       const planetImg = this.add.image(px, py, texKey).setDepth(4);
-      const label = this.add.text(px, py + 84, p.name, {
-        fontSize: '12px',
-        color: '#cbd5e1',
-        backgroundColor: 'rgba(7,12,24,0.82)',
-        padding: { x: 7, y: 3 }
-      }).setOrigin(0.5).setDepth(5);
+      const label = this.add
+        .text(px, py + 84, p.name, {
+          fontSize: '12px',
+          color: '#cbd5e1',
+          backgroundColor: 'rgba(7,12,24,0.82)',
+          padding: { x: 7, y: 3 }
+        })
+        .setOrigin(0.5)
+        .setDepth(5);
 
       this.planetSprites.push(planetImg);
       this.planetZones.push({
@@ -364,38 +360,48 @@ class MainScene extends Phaser.Scene {
 
   createStageVisuals() {
     this.pointASprite = this.add.image(0, 0, 'route-beacon').setDepth(5);
-    this.pointALabel = this.add.text(0, 0, '', {
-      fontSize: '11px',
-      color: '#fcd34d',
-      backgroundColor: 'rgba(7,12,24,0.84)',
-      padding: { x: 6, y: 2 }
-    }).setOrigin(0.5).setDepth(6);
+    this.pointALabel = this.add
+      .text(0, 0, '', {
+        fontSize: '11px',
+        color: '#fcd34d',
+        backgroundColor: 'rgba(7,12,24,0.84)',
+        padding: { x: 6, y: 2 }
+      })
+      .setOrigin(0.5)
+      .setDepth(6);
 
     this.pointBSprite = this.add.image(0, 0, 'target-b-tex').setDepth(5);
-    this.pointBLabel = this.add.text(0, 0, '', {
-      fontSize: '11px',
-      color: '#6ee7b7',
-      backgroundColor: 'rgba(7,12,24,0.84)',
-      padding: { x: 6, y: 2 }
-    }).setOrigin(0.5).setDepth(6);
+    this.pointBLabel = this.add
+      .text(0, 0, '', {
+        fontSize: '11px',
+        color: '#6ee7b7',
+        backgroundColor: 'rgba(7,12,24,0.84)',
+        padding: { x: 6, y: 2 }
+      })
+      .setOrigin(0.5)
+      .setDepth(6);
 
-    this.thrusterParticles = this.add.particles(0, 0, 'spark-tex', {
-      speed: { min: 18, max: 65 },
-      scale: { start: 0.65, end: 0 },
-      alpha: { start: 0.85, end: 0 },
-      lifespan: 450,
-      tint: [0x38bdf8, 0xfbbf24, 0xfef08a],
-      emitting: false
-    }).setDepth(7);
+    this.thrusterParticles = this.add
+      .particles(0, 0, 'spark-tex', {
+        speed: { min: 18, max: 65 },
+        scale: { start: 0.65, end: 0 },
+        alpha: { start: 0.85, end: 0 },
+        lifespan: 450,
+        tint: [0x38bdf8, 0xfbbf24, 0xfef08a],
+        emitting: false
+      })
+      .setDepth(7);
 
-    this.burstParticles = this.add.particles(0, 0, 'spark-tex', {
-      speed: { min: 40, max: 160 },
-      scale: { start: 0.75, end: 0 },
-      alpha: { start: 0.9, end: 0 },
-      lifespan: 520,
-      tint: [0x94a3b8, 0xfbbf24, 0x34d399],
-      emitting: false
-    }).setDepth(7);
+    this.burstParticles = this.add
+      .particles(0, 0, 'spark-tex', {
+        speed: { min: 40, max: 160 },
+        scale: { start: 0.75, end: 0 },
+        alpha: { start: 0.9, end: 0 },
+        lifespan: 520,
+        tint: [0x94a3b8, 0xfbbf24, 0x34d399],
+        emitting: false
+      })
+      .setDepth(7);
 
     this.headlight = this.add.image(0, 0, 'headlight-cone').setOrigin(0, 0.5).setDepth(6);
     this.headlight.setVisible(this.headlightsOn);
@@ -410,107 +416,16 @@ class MainScene extends Phaser.Scene {
     this.shieldGraphic.setStrokeStyle(2, 0x7dd3fc, 0.92);
     this.shieldGraphic.setVisible(false);
 
-    this.promptText = this.add.text(0, 0, '', {
-      fontSize: '12px',
-      color: '#fcd34d',
-      backgroundColor: 'rgba(7,12,24,0.92)',
-      padding: { x: 8, y: 4 }
-    }).setOrigin(0.5).setVisible(false).setDepth(13);
-  }
-
-  createExplorationFog() {
-    this.fogScale = 0.5;
-    this.fogW = Math.floor(this.worldW * this.fogScale);
-    this.fogH = Math.floor(this.worldH * this.fogScale);
-
-    const texKey = 'exploration-fog-canvas';
-    if (this.textures.exists(texKey)) {
-      this.textures.remove(texKey);
-    }
-
-    this.fogCanvasTex = this.textures.createCanvas(texKey, this.fogW, this.fogH);
-    this.fogCtx = this.fogCanvasTex.getContext();
-
-    this.fogImage = this.add.image(0, 0, texKey)
-      .setOrigin(0, 0)
-      .setDisplaySize(this.worldW, this.worldH)
-      .setDepth(10);
-
-    this.resetExplorationFog();
-  }
-
-  resetExplorationFog() {
-    if (!this.fogCtx || !this.fogCanvasTex) return;
-
-    const ctx = this.fogCtx;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, this.fogW, this.fogH);
-    ctx.fillStyle = 'rgba(4, 8, 18, 0.72)';
-    ctx.fillRect(0, 0, this.fogW, this.fogH);
-    this.fogCanvasTex.refresh();
-
-    this.planetZones.forEach((z) => {
-      z.revealed = false;
-      z.rewardUsed = false;
-    });
-  }
-
-  revealFogAt(x, y) {
-    if (!this.fogCtx || !this.fogCanvasTex) return;
-
-    const fx = x * this.fogScale;
-    const fy = y * this.fogScale;
-    const fr = this.revealRadius * this.fogScale;
-
-    const ctx = this.fogCtx;
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-
-    const grad = ctx.createRadialGradient(fx, fy, fr * 0.25, fx, fy, fr);
-    grad.addColorStop(0, 'rgba(0, 0, 0, 1)');
-    grad.addColorStop(0.65, 'rgba(0, 0, 0, 0.65)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(fx, fy, fr, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-    this.fogCanvasTex.refresh();
-
-    const reach = this.revealRadius * 0.9;
-    this.obstacles.forEach((ob) => {
-      if (!ob.sprite || !ob.sprite.active || ob.revealed) return;
-      if (Phaser.Math.Distance.Between(x, y, ob.sprite.x, ob.sprite.y) <= reach) {
-        ob.revealed = true;
-      }
-    });
-
-    this.planetZones.forEach((zone) => {
-      if (zone.revealed) return;
-      if (Phaser.Math.Distance.Between(x, y, zone.x, zone.y) <= reach + zone.radius * 0.5) {
-        zone.revealed = true;
-      }
-    });
-
-    this.syncHiddenEntitiesVisibility();
-  }
-
-  syncHiddenEntitiesVisibility() {
-    const showAll = this.mapOpen;
-
-    this.obstacles.forEach((ob) => {
-      if (!ob.sprite || !ob.sprite.active) return;
-      ob.sprite.setVisible(showAll || Boolean(ob.revealed));
-    });
-
-    this.planetZones.forEach((zone) => {
-      const visible = showAll || Boolean(zone.revealed);
-      if (zone.sprite) zone.sprite.setVisible(visible);
-      if (zone.halo) zone.halo.setVisible(visible);
-      if (zone.label) zone.label.setVisible(visible);
-    });
+    this.promptText = this.add
+      .text(0, 0, '', {
+        fontSize: '12px',
+        color: '#fcd34d',
+        backgroundColor: 'rgba(7,12,24,0.92)',
+        padding: { x: 8, y: 4 }
+      })
+      .setOrigin(0.5)
+      .setVisible(false)
+      .setDepth(13);
   }
 
   clearObstacles() {
@@ -520,17 +435,13 @@ class MainScene extends Phaser.Scene {
     this.obstacles = [];
   }
 
-  // Βελτιωμένα εμπόδια Πίστας 1: ζώνη μετεωριτών με τροχιά κατά μήκος της πορείας & δορυφόροι γύρω από πλανήτη
   getStage1Obstacles(stage) {
     const anchorPlanet = this.planetZones[0] || { x: 1120, y: 920 };
     return [
-      // Ζώνη μετεωριτών με τροχιά (παλινδρόμηση / παράλληλη ροή)
       { kind: 'breakable', x: 760, y: 740, rx: 45, ry: 22, speed: 0.0009, phase: 0, scale: 1.05 },
       { kind: 'breakable', x: 920, y: 840, rx: 50, ry: 25, speed: 0.00085, phase: 1.2, scale: 1.15 },
       { kind: 'breakable', x: 1160, y: 980, rx: 55, ry: 28, speed: 0.0008, phase: 2.4, scale: 1.0 },
       { kind: 'breakable', x: 1420, y: 1110, rx: 48, ry: 24, speed: 0.0009, phase: 3.6, scale: 1.1 },
-
-      // Δορυφόροι σε κυκλική περιφορά γύρω από τον πρώτο πλανήτη
       {
         kind: 'moving',
         centerX: anchorPlanet.x,
@@ -553,8 +464,6 @@ class MainScene extends Phaser.Scene {
         phase: Math.PI,
         scale: 0.85
       },
-
-      // Σταθερός κρυσταλλικός σχηματισμός ως ορόσημο/εμπόδιο κοντά στη διαδρομή προς το Β
       {
         kind: 'crystal',
         x: Math.round((stage.pointA.x + stage.pointB.x) * 0.5) - 90,
@@ -608,7 +517,7 @@ class MainScene extends Phaser.Scene {
 
     this.missionPhase = 'TO_B';
     if (fullHeal) this.hull = this.maxHull;
-    this.closeStageCompleteModal();
+    this.hudAndModals.closeStageCompleteModal();
 
     this.ship.setPosition(stage.pointA.x, stage.pointA.y);
     this.ship.setVelocity(0, 0);
@@ -624,307 +533,10 @@ class MainScene extends Phaser.Scene {
 
     this.clearObstacles();
     this.spawnConfiguredObstacles(stage);
-    this.resetExplorationFog();
-    this.revealFogAt(this.ship.x, this.ship.y);
-    this.updateMissionHud(this.time.now);
-
-    // Εμφανίζουμε αυτόματα την κάρτα αποστολής κάθε φορά που ξεκινά νέα αποστολή
-    this.toggleMissionModal(true);
-  }
-
-  setupHudButtons() {
-    const toggleMissionBtn = document.getElementById('toggle-mission-btn');
-    const closeMissionBtn = document.getElementById('close-mission-btn');
-    const resumeMissionBtn = document.getElementById('resume-mission-btn');
-    const toggleMapBtn = document.getElementById('toggle-map-btn');
-    const nextStageBtn = document.getElementById('next-stage-btn');
-    const replayStageBtn = document.getElementById('replay-stage-btn');
-
-    if (toggleMissionBtn) {
-      toggleMissionBtn.addEventListener('click', () => this.toggleMissionModal());
-    }
-    if (closeMissionBtn) {
-      closeMissionBtn.addEventListener('click', () => this.toggleMissionModal(false));
-    }
-    if (resumeMissionBtn) {
-      resumeMissionBtn.addEventListener('click', () => this.toggleMissionModal(false));
-    }
-    if (toggleMapBtn) {
-      toggleMapBtn.addEventListener('click', () => this.toggleSectorMap());
-    }
-    if (nextStageBtn) {
-      nextStageBtn.addEventListener('click', () => {
-        this.closeStageCompleteModal();
-        this.goToNextStage();
-      });
-    }
-    if (replayStageBtn) {
-      replayStageBtn.addEventListener('click', () => {
-        this.closeStageCompleteModal();
-        this.loadStage(this.currentStageIndex, true);
-      });
-    }
-  }
-
-  toggleMissionModal(forceState) {
-    const nextState = typeof forceState === 'boolean' ? forceState : !this.missionModalOpen;
-    this.missionModalOpen = nextState;
-
-    const overlay = document.getElementById('mission-modal-overlay');
-    if (overlay) {
-      overlay.classList.toggle('hidden', !this.missionModalOpen);
-    }
-
-    if (this.missionModalOpen && this.ship) {
-      this.ship.setVelocity(0, 0);
-      this.ship.setAcceleration(0, 0);
-      this.updateMissionHud(this.time ? this.time.now : 0);
-    }
-  }
-
-  openStageCompleteModal(stage) {
-    this.completeModalOpen = true;
-    this.ship.setVelocity(0, 0);
-    this.ship.setAcceleration(0, 0);
-
-    const overlay = document.getElementById('stage-complete-overlay');
-    const titleEl = document.getElementById('complete-title');
-    const summaryEl = document.getElementById('complete-summary');
-    const nextBtn = document.getElementById('next-stage-btn');
-
-    if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
-    if (summaryEl) {
-      summaryEl.textContent = `Επιστρέψατε με ασφάλεια στο Σημείο Α (Κύτος: ${Math.max(0, this.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
-    }
-    if (nextBtn) {
-      const nextStage = this.stages[(this.currentStageIndex + 1) % this.stages.length];
-      nextBtn.textContent = `Επόμενη Αποστολή (${nextStage.name})`;
-    }
-    if (overlay) {
-      overlay.classList.remove('hidden');
-    }
-  }
-
-  closeStageCompleteModal() {
-    this.completeModalOpen = false;
-    const overlay = document.getElementById('stage-complete-overlay');
-    if (overlay) overlay.classList.add('hidden');
-  }
-
-  toggleSectorMap(forceState) {
-    const nextState = typeof forceState === 'boolean' ? forceState : !this.mapOpen;
-    this.mapOpen = nextState;
-
-    const overlay = document.getElementById('sector-map-overlay');
-    if (overlay) {
-      overlay.classList.toggle('hidden', !this.mapOpen);
-    }
-
-    if (this.mapOpen) {
-      this.ship.setVelocity(0, 0);
-      this.ship.setAcceleration(0, 0);
-      this.renderSectorMap();
-    }
-
-    this.syncHiddenEntitiesVisibility();
-  }
-
-  renderSectorMap() {
-    const canvas = document.getElementById('sector-map-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    const stage = this.stages[this.currentStageIndex];
-    const titleEl = document.getElementById('sector-map-title');
-    if (titleEl && stage) titleEl.textContent = `ΧΑΡΤΗΣ — ${stage.name}`;
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#040812';
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
-    ctx.lineWidth = 1;
-    for (let gx = 1; gx < 7; gx++) {
-      const x = (gx / 7) * w;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    for (let gy = 1; gy < 6; gy++) {
-      const y = (gy / 6) * h;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-
-    if (this.fogCanvasTex) {
-      ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(this.fogCanvasTex.getCanvas(), 0, 0, w, h);
-      ctx.restore();
-    }
-
-    this.planetZones.forEach((zone) => {
-      const px = (zone.x / this.worldW) * w;
-      const py = (zone.y / this.worldH) * h;
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(zone.data.name, px + 9, py + 4);
-    });
-
-    this.obstacles.forEach((ob) => {
-      if (!ob.sprite || !ob.sprite.active) return;
-      const ox = (ob.sprite.x / this.worldW) * w;
-      const oy = (ob.sprite.y / this.worldH) * h;
-      ctx.fillStyle =
-        ob.kind === 'breakable' ? '#94a3b8' : ob.kind === 'moving' ? '#cbd5e1' : '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(ox, oy, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    if (stage) {
-      const ax = (stage.pointA.x / this.worldW) * w;
-      const ay = (stage.pointA.y / this.worldH) * h;
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(ax, ay, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fde68a';
-      ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText('Α', ax + 9, ay + 4);
-
-      if (this.missionPhase === 'TO_B') {
-        const bx = (stage.pointB.x / this.worldW) * w;
-        const by = (stage.pointB.y / this.worldH) * h;
-        ctx.fillStyle = '#34d399';
-        ctx.beginPath();
-        ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#6ee7b7';
-        ctx.fillText('Β', bx + 9, by + 4);
-      }
-    }
-
-    const sx = (this.ship.x / this.worldW) * w;
-    const sy = (this.ship.y / this.worldH) * h;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  updateMissionHud(time = 0) {
-    const stage = this.stages[this.currentStageIndex];
-    const badgeEl = document.getElementById('stage-badge');
-    const objEl = document.getElementById('mission-objective');
-    const metaEl = document.getElementById('mission-card-meta');
-    const statusEl = document.getElementById('mission-status');
-    const sysEl = document.getElementById('systems-status');
-
-    const activeText =
-      this.missionPhase === 'TO_B'
-        ? stage.objective
-        : this.missionPhase === 'TO_A'
-          ? stage.returnText
-          : stage.completeText;
-
-    if (badgeEl) badgeEl.textContent = `${stage.name} • ${stage.difficulty}`;
-    if (objEl) objEl.textContent = activeText;
-
-    const phaseLabel =
-      this.missionPhase === 'TO_B'
-        ? 'Πορεία: Προς Σήμα Β'
-        : this.missionPhase === 'TO_A'
-          ? 'Πορεία: Επιστροφή στο Σημείο Α'
-          : 'Κατάσταση: Ολοκληρώθηκε';
-
-    if (metaEl) {
-      metaEl.textContent = `${phaseLabel} • Κύτος Σκάφους: ${Math.max(0, this.hull)}%`;
-    }
-    if (statusEl) {
-      statusEl.textContent = `${phaseLabel} • Σκάφος: ${Math.max(0, this.hull)}% • ${stage.name}`;
-    }
-    if (sysEl) {
-      const shieldState = time < this.shieldActiveUntil ? 'Ενεργή' : 'Έτοιμη';
-      const boostState =
-        time < this.boostActiveUntil
-          ? 'Ενεργό'
-          : time < this.boostCooldownUntil
-            ? 'Φόρτιση'
-            : 'Έτοιμο';
-      const lightState = this.headlightsOn ? 'Ανοιχτά' : 'Κλειστά';
-      sysEl.textContent = `Ασπίδα: ${shieldState} • Λέιζερ: Έτοιμο • Boost: ${boostState} • Φώτα: ${lightState}`;
-    }
-  }
-
-  createMiniRadar() {
-    this.radarW = 160;
-    this.radarH = 120;
-    this.radarX = this.scale.width - this.radarW - 16;
-    this.radarY = 14;
-
-    this.radarGraphics = this.add.graphics();
-    this.radarGraphics.setScrollFactor(0);
-    this.radarGraphics.setDepth(15);
-
-    this.scale.on('resize', (gameSize) => {
-      this.radarX = gameSize.width - this.radarW - 16;
-    });
-  }
-
-  updateMiniRadar() {
-    const g = this.radarGraphics;
-    g.clear();
-
-    g.fillStyle(0x070c18, 0.88);
-    g.lineStyle(1.2, 0xd97706, 0.4);
-    g.fillRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
-    g.strokeRoundedRect(this.radarX, this.radarY, this.radarW, this.radarH, 8);
-
-    const stage = this.stages[this.currentStageIndex];
-    if (stage) {
-      const ax = this.radarX + (stage.pointA.x / this.worldW) * this.radarW;
-      const ay = this.radarY + (stage.pointA.y / this.worldH) * this.radarH;
-      g.fillStyle(0xfbbf24, 1);
-      g.fillCircle(ax, ay, 3.2);
-
-      if (this.missionPhase === 'TO_B') {
-        const bx = this.radarX + (stage.pointB.x / this.worldW) * this.radarW;
-        const by = this.radarY + (stage.pointB.y / this.worldH) * this.radarH;
-        g.fillStyle(0x34d399, 1);
-        g.fillCircle(bx, by, 3.8);
-      }
-    }
-
-    const cam = this.cameras.main;
-    const vx = this.radarX + (cam.scrollX / this.worldW) * this.radarW;
-    const vy = this.radarY + (cam.scrollY / this.worldH) * this.radarH;
-    const vw = (cam.width / this.worldW) * this.radarW;
-    const vh = (cam.height / this.worldH) * this.radarH;
-    g.lineStyle(1, 0x94a3b8, 0.4);
-    g.strokeRect(vx, vy, vw, vh);
-
-    this.planetZones.forEach((zone) => {
-      if (!zone.revealed && !this.mapOpen) return;
-      const px = this.radarX + (zone.x / this.worldW) * this.radarW;
-      const py = this.radarY + (zone.y / this.worldH) * this.radarH;
-      g.fillStyle(zone.data.color, 0.85);
-      g.fillCircle(px, py, 3);
-    });
-
-    const sx = this.radarX + (this.ship.x / this.worldW) * this.radarW;
-    const sy = this.radarY + (this.ship.y / this.worldH) * this.radarH;
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(sx, sy, 3.2);
+    this.fogAndMap.resetExplorationFog();
+    this.fogAndMap.revealFogAt(this.ship.x, this.ship.y);
+    this.hudAndModals.updateMissionHud(this.time.now);
+    this.hudAndModals.toggleMissionModal(true);
   }
 
   setupControls() {
@@ -955,11 +567,6 @@ class MainScene extends Phaser.Scene {
     });
   }
 
-  setupModal() {
-    const closeBtn = document.getElementById('close-modal-btn');
-    closeBtn.addEventListener('click', () => this.closePlanetModal());
-  }
-
   applyCrewPlanetBonus(planet, char, feedbackEl) {
     const isBest = planet.bestIds.includes(char.id);
     const zone = this.planetZones.find((z) => z.data && z.data.id === planet.id);
@@ -977,100 +584,10 @@ class MainScene extends Phaser.Scene {
       this.boostCooldownUntil = 0;
       const repaired = this.hull - prevHull;
       feedbackEl.textContent = `✓ ${char.name}: ${planet.successText} (Ενίσχυση: +${repaired}% κύτος, Ασπίδα 3s, Boost έτοιμο)`;
-      this.updateMissionHud(this.time.now);
+      this.hudAndModals.updateMissionHud(this.time.now);
     } else {
       feedbackEl.textContent = `✓ ${char.name}: ${planet.successText} (Η ενίσχυση του πλανήτη έχει ήδη ληφθεί).`;
     }
-  }
-
-  openPlanetModal(planet) {
-    this.modalOpen = true;
-    this.activePlanet = planet;
-    this.ship.setVelocity(0, 0);
-    this.ship.setAcceleration(0, 0);
-
-    const modal = document.getElementById('mission-modal');
-    const titleEl = document.getElementById('planet-title');
-    const challengeEl = document.getElementById('planet-challenge');
-    const choicesEl = document.getElementById('crew-choices');
-    const feedbackEl = document.getElementById('mission-feedback');
-    const closeBtn = document.getElementById('close-modal-btn');
-
-    titleEl.textContent = `🪐 ${planet.name}`;
-    challengeEl.textContent = planet.challenge;
-    feedbackEl.textContent = 'Επίλεξε μέλος πληρώματος για ενίσχυση σκάφους & πλοήγησης.';
-    choicesEl.innerHTML = '';
-    this.modalButtons = [];
-
-    Object.values(CHARACTERS).forEach((char) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'crew-btn';
-      btn.innerHTML = `<span class="avatar">${char.avatar}</span><span class="name">${char.name}</span><span class="role">${char.role}</span>`;
-      btn.addEventListener('click', () => {
-        this.applyCrewPlanetBonus(planet, char, feedbackEl);
-      });
-      choicesEl.appendChild(btn);
-      this.modalButtons.push(btn);
-    });
-
-    this.modalButtons.push(closeBtn);
-    this.selectedModalIndex = 0;
-    modal.classList.remove('hidden');
-    this.highlightModalButton();
-  }
-
-  getGridColumns() {
-    const choicesEl = document.getElementById('crew-choices');
-    if (!choicesEl) return 4;
-    const cols = getComputedStyle(choicesEl).gridTemplateColumns.split(' ').filter(Boolean).length;
-    return Math.max(1, cols);
-  }
-
-  moveModalSelection(dx, dy) {
-    const total = this.modalButtons.length;
-    if (total === 0) return;
-
-    const crewCount = total - 1;
-    const cols = this.getGridColumns();
-    const isOnCloseBtn = this.selectedModalIndex === total - 1;
-
-    if (dx !== 0) {
-      this.selectedModalIndex = (this.selectedModalIndex + dx + total) % total;
-    } else if (dy !== 0) {
-      if (isOnCloseBtn) {
-        if (dy < 0) {
-          const lastRowStart = Math.floor((crewCount - 1) / cols) * cols;
-          this.selectedModalIndex = Math.min(crewCount - 1, lastRowStart);
-        }
-      } else {
-        const nextIdx = this.selectedModalIndex + dy * cols;
-        if (nextIdx >= crewCount || nextIdx < 0) {
-          this.selectedModalIndex = total - 1;
-        } else {
-          this.selectedModalIndex = nextIdx;
-        }
-      }
-    }
-
-    this.highlightModalButton();
-  }
-
-  highlightModalButton() {
-    this.modalButtons.forEach((btn, idx) => {
-      const selected = idx === this.selectedModalIndex;
-      btn.classList.toggle('gamepad-selected', selected);
-      if (selected) {
-        btn.scrollIntoView({ block: 'nearest' });
-      }
-    });
-  }
-
-  closePlanetModal() {
-    this.modalOpen = false;
-    this.activePlanet = null;
-    this.modalButtons.forEach((btn) => btn.classList.remove('gamepad-selected'));
-    document.getElementById('mission-modal').classList.add('hidden');
   }
 
   isPadButtonJustPressed(pad, index) {
@@ -1085,36 +602,6 @@ class MainScene extends Phaser.Scene {
     pad.buttons.forEach((btn, idx) => {
       this.prevPadButtons[idx] = Boolean(btn && btn.pressed);
     });
-  }
-
-  handleModalGamepad(time, pad) {
-    if (!pad || this.modalButtons.length === 0) return;
-
-    const deadzone = 0.45;
-    let dx = 0;
-    let dy = 0;
-
-    if (Math.abs(pad.leftStick.x) > deadzone) dx = Math.sign(pad.leftStick.x);
-    else if (pad.buttons[14] && pad.buttons[14].pressed) dx = -1;
-    else if (pad.buttons[15] && pad.buttons[15].pressed) dx = 1;
-
-    if (Math.abs(pad.leftStick.y) > deadzone) dy = Math.sign(pad.leftStick.y);
-    else if (pad.buttons[12] && pad.buttons[12].pressed) dy = -1;
-    else if (pad.buttons[13] && pad.buttons[13].pressed) dy = 1;
-
-    if ((dx !== 0 || dy !== 0) && time - this.lastUiNavTime > 190) {
-      this.lastUiNavTime = time;
-      this.moveModalSelection(dx, dy);
-    }
-
-    if (this.isPadButtonJustPressed(pad, 0)) {
-      const target = this.modalButtons[this.selectedModalIndex];
-      if (target) target.click();
-    }
-
-    if (this.isPadButtonJustPressed(pad, 1)) {
-      this.closePlanetModal();
-    }
   }
 
   fireLaser(time) {
@@ -1138,20 +625,20 @@ class MainScene extends Phaser.Scene {
 
   activateShield(time) {
     this.shieldActiveUntil = Math.max(this.shieldActiveUntil, time + 1800);
-    this.updateMissionHud(time);
+    this.hudAndModals.updateMissionHud(time);
   }
 
   activateBoost(time) {
     if (time < this.boostCooldownUntil) return;
     this.boostActiveUntil = time + 1800;
     this.boostCooldownUntil = time + 2600;
-    this.updateMissionHud(time);
+    this.hudAndModals.updateMissionHud(time);
   }
 
   toggleHeadlights() {
     this.headlightsOn = !this.headlightsOn;
     this.headlight.setVisible(this.headlightsOn);
-    this.updateMissionHud(this.time.now);
+    this.hudAndModals.updateMissionHud(this.time.now);
   }
 
   goToNextStage() {
@@ -1183,7 +670,7 @@ class MainScene extends Phaser.Scene {
       this.loadStage(this.currentStageIndex, true);
     }
 
-    this.updateMissionHud(time);
+    this.hudAndModals.updateMissionHud(time);
   }
 
   checkMissionProgress(stage) {
@@ -1194,22 +681,22 @@ class MainScene extends Phaser.Scene {
         this.pointBSprite.setVisible(false);
         this.pointBLabel.setVisible(false);
         this.burstParticles.emitParticleAt(stage.pointB.x, stage.pointB.y, 24);
-        this.updateMissionHud(this.time.now);
+        this.hudAndModals.updateMissionHud(this.time.now);
       }
     } else if (this.missionPhase === 'TO_A') {
       const distA = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointA.x, stage.pointA.y);
       if (distA <= 62) {
         this.missionPhase = 'COMPLETED';
         this.burstParticles.emitParticleAt(stage.pointA.x, stage.pointA.y, 28);
-        this.updateMissionHud(this.time.now);
-        this.openStageCompleteModal(stage);
+        this.hudAndModals.updateMissionHud(this.time.now);
+        this.hudAndModals.openStageCompleteModal(stage);
       }
     }
   }
 
   update(time) {
     this.planetSprites.forEach((img, idx) => {
-      img.rotation += (idx % 2 === 0 ? 0.0008 : -0.0006);
+      img.rotation += idx % 2 === 0 ? 0.0008 : -0.0006;
     });
 
     this.pointASprite.setScale(1 + Math.sin(time * 0.003) * 0.08);
@@ -1234,14 +721,14 @@ class MainScene extends Phaser.Scene {
     const pad = this.input.gamepad && this.input.gamepad.pad1;
 
     if (this.modalOpen) {
-      this.handleModalGamepad(time, pad);
+      this.hudAndModals.handleModalGamepad(time, pad);
       this.syncPadButtons(pad);
       return;
     }
 
     if (this.completeModalOpen) {
       if (this.isPadButtonJustPressed(pad, 0) || this.isPadButtonJustPressed(pad, 9)) {
-        this.closeStageCompleteModal();
+        this.hudAndModals.closeStageCompleteModal();
         this.goToNextStage();
       }
       this.syncPadButtons(pad);
@@ -1249,7 +736,7 @@ class MainScene extends Phaser.Scene {
     }
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.j)) {
-      this.toggleMissionModal();
+      this.hudAndModals.toggleMissionModal();
     }
 
     if (this.missionModalOpen) {
@@ -1258,7 +745,7 @@ class MainScene extends Phaser.Scene {
         this.isPadButtonJustPressed(pad, 1) ||
         this.isPadButtonJustPressed(pad, 0)
       ) {
-        this.toggleMissionModal(false);
+        this.hudAndModals.toggleMissionModal(false);
       }
       this.syncPadButtons(pad);
       return;
@@ -1272,7 +759,7 @@ class MainScene extends Phaser.Scene {
       (this.mapOpen && this.isPadButtonJustPressed(pad, 1));
 
     if (toggleMapKey || toggleMapPad) {
-      this.toggleSectorMap();
+      this.fogAndMap.toggleSectorMap();
     }
 
     if (this.mapOpen) {
@@ -1344,7 +831,7 @@ class MainScene extends Phaser.Scene {
       this.ship.setAcceleration(0, 0);
     }
 
-    this.revealFogAt(this.ship.x, this.ship.y);
+    this.fogAndMap.revealFogAt(this.ship.x, this.ship.y);
 
     if (this.headlightsOn) {
       this.headlight.setPosition(
@@ -1401,13 +888,13 @@ class MainScene extends Phaser.Scene {
       const interactKey = Phaser.Input.Keyboard.JustDown(this.keys.e);
       const interactPad = this.isPadButtonJustPressed(pad, 3);
       if (interactKey || interactPad) {
-        this.openPlanetModal(nearbyPlanet);
+        this.hudAndModals.openPlanetModal(nearbyPlanet);
       }
     } else {
       this.promptText.setVisible(false);
     }
 
-    this.updateMiniRadar();
+    this.fogAndMap.updateMiniRadar();
     this.syncPadButtons(pad);
   }
 }
