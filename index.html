@@ -90,6 +90,40 @@
       <h2 id="planet-title">Πλανήτης</h2>
       <p id="planet-challenge"></p>
       <div id="crew-choices"></div>
+      <section id="scan-calibration" class="scan-calibration" hidden aria-labelledby="scan-title">
+        <div class="scan-calibration-header">
+          <div>
+            <span class="scan-kicker">ΑΝΑΛΥΣΗ ΣΗΜΑΤΟΣ</span>
+            <h3 id="scan-title">Συντονισμός δέκτη</h3>
+          </div>
+          <span class="scan-frequency-tag">VENUS // 01</span>
+        </div>
+        <div class="scan-scope" aria-hidden="true">
+          <div id="scan-wave" class="scan-wave"></div>
+          <div class="scan-sweep"></div>
+        </div>
+        <label class="scan-frequency-label" for="scan-frequency">
+          Ρύθμισε τη συχνότητα
+          <output id="scan-frequency-value" for="scan-frequency">40 MHz</output>
+        </label>
+        <input id="scan-frequency" type="range" min="20" max="80" step="1" value="40" />
+        <div class="scan-strength-row">
+          <span>ΙΣΧΥΣ ΣΗΜΑΤΟΣ</span>
+          <div
+            id="scan-strength-track"
+            class="scan-strength-track"
+            role="progressbar"
+            aria-label="Ισχύς σήματος"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <span id="scan-strength-fill"></span>
+          </div>
+        </div>
+        <p id="scan-feedback" aria-live="polite">Μετακίνησε τον δέκτη μέχρι να καθαρίσει το σήμα.</p>
+        <button id="scan-lock-btn" class="primary-action-btn" type="button" disabled>Κλείδωσε το σήμα</button>
+      </section>
       <div id="mission-feedback"></div>
       <button id="close-modal-btn" type="button">Επιστροφή στη Γέφυρα (B / Circle)</button>
     </div>

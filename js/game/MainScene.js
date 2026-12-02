@@ -855,7 +855,7 @@ class MainScene extends Phaser.Scene {
     });
   }
 
-  applyCrewPlanetBonus(planet, char, feedbackEl) {
+  applyCrewPlanetBonus(planet, char, feedbackEl, signalCalibrated = false) {
     const isBest = Array.isArray(planet.bestIds) && planet.bestIds.includes(char.id);
     const zone = this.planetZones.find((z) => z.data && z.data.id === planet.id);
 
@@ -865,7 +865,11 @@ class MainScene extends Phaser.Scene {
     }
 
     const stage = this.stages[this.currentStageIndex];
-    if (zone && stage.requiredPlanetId === planet.id) {
+    if (
+      zone &&
+      stage.requiredPlanetId === planet.id &&
+      (stage.id !== 'solar-mg-1' || signalCalibrated)
+    ) {
       this.requiredPlanetScanned = true;
     }
 
