@@ -3,17 +3,18 @@ const SOLAR_MG_2 = {
   systemId: 'solar-system',
   stageNum: 2,
   difficulty: 'Ηλιακό Σύστημα • 2/4',
-  name: 'ΑΠΟΣΤΟΛΗ 2 — ΕΣΩΤΕΡΙΚΕΣ ΤΡΟΧΙΕΣ',
-  objective: 'Χάραξε διαδρομή ανάμεσα στους εσωτερικούς πλανήτες, σάρωσε τη Γη και απόφυγε τους ενεργειακούς κρυστάλλους.',
-  returnText: 'Σήμα Β επιβεβαιωμένο. Επίστρεψε στο Σημείο Α.',
-  completeText: 'Η Αποστολή 2 ολοκληρώθηκε. Πάτα [Start] / [N] ή [3] για την επόμενη.',
-  pointA: { x: 1510, y: 980, label: 'ΕΡΜΗΣ' },
-  pointB: { x: 1665, y: 1255, label: 'ΣΗΜΑ Β' },
-  requiredPlanetId: 'earth',
+  name: 'ΑΠΟΣΤΟΛΗ 2 — Η ΗΧΩ ΤΩΝ ΔΑΚΤΥΛΙΩΝ',
+  objective: 'Ακολούθησε το σήμα από τον Ποσειδώνα ως τον Κρόνο. Σκάναρε τους δακτυλίους και ενεργοποίησε σύντομα την ασπίδα όταν περνάς μέσα από τα θραύσματα.',
+  returnText: 'Το σήμα επιβεβαιώθηκε. Επίστρεψε στον σταθμό του Ποσειδώνα.',
+  completeText: 'Η Αργώ έφτασε στον σταθμό του Κρόνου. Η επόμενη αποστολή ξεκινά από εδώ.',
+  pointA: { x: 800, y: 1675, label: 'ΣΤΑΘΜΟΣ ΠΟΣΕΙΔΩΝΑ' },
+  pointB: { x: 990, y: 750, label: 'ΣΤΑΘΜΟΣ ΚΡΟΝΟΥ' },
+  requiredPlanetId: 'saturn',
+  routeMode: 'forward',
   useSystemLayout: true,
   systemHazards: ['moving'],
   obstacles: [
-    { kind: 'crystal', x: 1550, y: 1100, scale: 1.15 },
-    { kind: 'crystal', x: 1610, y: 1180, scale: 0.9 }
+    { kind: 'breakable', x: 905, y: 570, scale: 0.9 },
+    { kind: 'breakable', x: 955, y: 650, scale: 0.75 }
   ]
 };

@@ -48,6 +48,7 @@ class MainScene extends Phaser.Scene {
     this.missionPhase = 'TO_B';
     this.requiredPlanetScanned = false;
     this.scanReminderUntil = 0;
+    this.activeMissionTarget = null;
 
     this.missionModalOpen = false;
     this.completeModalOpen = false;
@@ -812,9 +813,7 @@ class MainScene extends Phaser.Scene {
     this.pointALabel.setPosition(stage.pointA.x, stage.pointA.y + 30);
     this.pointALabel.setText(stage.pointA.label);
 
-    this.pointBSprite.setPosition(stage.pointB.x, stage.pointB.y).setVisible(true);
-    this.pointBLabel.setPosition(stage.pointB.x, stage.pointB.y + 32);
-    this.pointBLabel.setText(stage.pointB.label);
+    this.updateMissionTarget(stage);
 
     this.clearObstacles();
     this.spawnConfiguredObstacles(stage);
@@ -868,9 +867,10 @@ class MainScene extends Phaser.Scene {
     if (
       zone &&
       stage.requiredPlanetId === planet.id &&
-      (stage.id !== 'solar-mg-1' || signalCalibrated)
+      (!stage.signalCalibrationRequired || signalCalibrated)
     ) {
       this.requiredPlanetScanned = true;
+      this.updateMissionTarget(stage);
     }
 
     if (zone && !zone.rewardUsed) {
@@ -886,6 +886,26 @@ class MainScene extends Phaser.Scene {
     } else {
       feedbackEl.innerHTML = `<span class="feedback-ok">✓</span> ${char.name}: ${planet.successText} (Η ενίσχυση του πλανήτη έχει ήδη ληφθεί).`;
     }
+  }
+
+  updateMissionTarget(stage = this.stages[this.currentStageIndex]) {
+    const scanZone =
+      stage.requiredPlanetId && !this.requiredPlanetScanned
+        ? this.planetZones.find((zone) => zone.data.id === stage.requiredPlanetId)
+        : null;
+    const target = scanZone
+      ? {
+          x: scanZone.x,
+          y: scanZone.y,
+          label: `${scanZone.data.name} • ΣΑΡΩΣΗ`,
+          hudLabel: `Σάρωση • ${scanZone.data.name}`
+        }
+      : stage.pointB;
+
+    this.activeMissionTarget = target;
+    this.pointBSprite.setPosition(target.x, target.y).setVisible(true);
+    this.pointBLabel.setPosition(target.x, target.y + 32);
+    this.pointBLabel.setText(target.label);
   }
 
   isPadButtonJustPressed(pad, index) {
@@ -976,22 +996,30 @@ class MainScene extends Phaser.Scene {
           this.scanReminderUntil = this.time.now + 2800;
           return;
         }
-        this.missionPhase = 'TO_A';
         this.pointBSprite.setVisible(false);
         this.pointBLabel.setVisible(false);
-        this.burstParticles.emitParticleAt(stage.pointB.x, stage.pointB.y, 24);
-        this.hudAndModals.updateMissionHud(this.time.now, this.getEffectiveMissionTime());
+        if (stage.routeMode === 'forward') {
+          this.completeStageAt(stage, stage.pointB);
+        } else {
+          this.missionPhase = 'TO_A';
+          this.burstParticles.emitParticleAt(stage.pointB.x, stage.pointB.y, 24);
+          this.hudAndModals.updateMissionHud(this.time.now, this.getEffectiveMissionTime());
+        }
       }
     } else if (this.missionPhase === 'TO_A') {
       const distA = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointA.x, stage.pointA.y);
       if (distA <= 62) {
-        this.missionPhase = 'COMPLETED';
-        const finalTime = this.getEffectiveMissionTime();
-        this.burstParticles.emitParticleAt(stage.pointA.x, stage.pointA.y, 28);
-        this.hudAndModals.updateMissionHud(this.time.now, finalTime);
-        this.hudAndModals.openStageCompleteModal(stage, finalTime);
+        this.completeStageAt(stage, stage.pointA);
       }
     }
+  }
+
+  completeStageAt(stage, destination) {
+    this.missionPhase = 'COMPLETED';
+    const finalTime = this.getEffectiveMissionTime();
+    this.burstParticles.emitParticleAt(destination.x, destination.y, 28);
+    this.hudAndModals.updateMissionHud(this.time.now, finalTime);
+    this.hudAndModals.openStageCompleteModal(stage, finalTime);
   }
 
   getEffectiveMissionTime() {
@@ -1255,7 +1283,7 @@ class MainScene extends Phaser.Scene {
 
     if (nearbyPlanet) {
       this.promptText.setPosition(this.ship.x, this.ship.y - 52);
-      this.promptText.setText(`Κλικ / [E] / [Y] — ${nearbyPlanet.name}`);
+      this.promptText.setText(`Σάρωση: Κλικ / [E] / [Y] — ${nearbyPlanet.name}`);
       this.promptText.setVisible(true);
 
       const interactKey = Phaser.Input.Keyboard.JustDown(this.keys.e);

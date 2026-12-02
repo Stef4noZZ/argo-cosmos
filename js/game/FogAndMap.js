@@ -254,16 +254,17 @@ class FogAndMap {
     });
 
     if (stage) {
-      if (sc.missionPhase === 'TO_B' && stage.pointB) {
-        const bx = (stage.pointB.x / sc.worldW) * w;
-        const by = (stage.pointB.y / sc.worldH) * h;
+      const target = sc.activeMissionTarget || stage.pointB;
+      if (sc.missionPhase === 'TO_B' && target) {
+        const bx = (target.x / sc.worldW) * w;
+        const by = (target.y / sc.worldH) * h;
         ctx.fillStyle = '#34d399';
         ctx.beginPath();
         ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#6ee7b7';
         ctx.font = '12px system-ui, sans-serif';
-        ctx.fillText(stage.pointB.label || 'ΣΗΜΑ Β', bx + 9, by + 4);
+        ctx.fillText(target.label || 'ΣΗΜΑ Β', bx + 9, by + 4);
       } else if (sc.missionPhase === 'TO_A' && stage.pointA) {
         const ax = (stage.pointA.x / sc.worldW) * w;
         const ay = (stage.pointA.y / sc.worldH) * h;
@@ -329,9 +330,10 @@ class FogAndMap {
     }
 
     if (stage) {
-      if (sc.missionPhase === 'TO_B' && stage.pointB) {
-        const bx = this.radarX + (stage.pointB.x / sc.worldW) * this.radarW;
-        const by = this.radarY + (stage.pointB.y / sc.worldH) * this.radarH;
+      const target = sc.activeMissionTarget || stage.pointB;
+      if (sc.missionPhase === 'TO_B' && target) {
+        const bx = this.radarX + (target.x / sc.worldW) * this.radarW;
+        const by = this.radarY + (target.y / sc.worldH) * this.radarH;
         g.fillStyle(0x34d399, 1);
         g.fillCircle(bx, by, 3.8);
       } else if (sc.missionPhase === 'TO_A' && stage.pointA) {

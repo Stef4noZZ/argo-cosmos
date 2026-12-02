@@ -127,14 +127,20 @@ class HudAndModals {
 
     if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
     if (summaryEl) {
-      summaryEl.textContent = `Επιστρέψατε με ασφάλεια στο Σημείο Α (Κύτος: ${Math.max(0, sc.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
+      const destination =
+        stage.routeMode === 'forward' ? stage.pointB.label : 'Σημείο Α';
+      summaryEl.textContent = `Προορισμός: ${destination} (Κύτος: ${Math.max(0, sc.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
     }
     if (timeEl) {
       timeEl.textContent = `Χρόνος Ολοκλήρωσης: ${this.formatMissionTime(elapsedMs)}`;
     }
     if (nextBtn) {
-      const nextStage = sc.stages[(sc.currentStageIndex + 1) % sc.stages.length];
-      nextBtn.textContent = `Επόμενη Αποστολή (${nextStage.name})`;
+      const nextStageIndex = sc.currentStageIndex + 1;
+      if (nextStageIndex < sc.stages.length) {
+        nextBtn.textContent = `Επόμενη Αποστολή (${sc.stages[nextStageIndex].name})`;
+      } else {
+        nextBtn.textContent = 'Επανάληψη Ηλιακού Συστήματος';
+      }
     }
     if (overlay) {
       overlay.classList.remove('hidden');
@@ -167,11 +173,14 @@ class HudAndModals {
           ? stage.returnText
           : stage.completeText;
 
+    const activeTarget = sc.activeMissionTarget || stage.pointB;
     const phaseLabel =
       sc.missionPhase === 'TO_B'
-        ? 'Πορεία: Προς Σήμα Β'
+        ? activeTarget.hudLabel
+          ? `Πορεία: ${activeTarget.hudLabel}`
+          : `Πορεία: Προς ${activeTarget.label}`
         : sc.missionPhase === 'TO_A'
-          ? 'Πορεία: Επιστροφή στο Σημείο Α'
+          ? `Πορεία: Επιστροφή στο ${stage.pointA.label}`
           : 'Κατάσταση: Ολοκληρώθηκε';
 
     const formattedTime = this.formatMissionTime(elapsedMs);
@@ -251,9 +260,10 @@ class HudAndModals {
       btn.innerHTML = `<span class="avatar">${char.avatar}</span><span class="name">${char.name}</span><span class="role">${char.role}</span>`;
       btn.addEventListener('click', () => {
         const stage = sc.stages[sc.currentStageIndex];
-        const isMissionOneSignal = stage.id === 'solar-mg-1' && stage.requiredPlanetId === planet.id;
+        const needsSignalCalibration =
+          stage.signalCalibrationRequired && stage.requiredPlanetId === planet.id;
         const isBestCrew = Array.isArray(planet.bestIds) && planet.bestIds.includes(char.id);
-        if (isMissionOneSignal && isBestCrew && !sc.requiredPlanetScanned) {
+        if (needsSignalCalibration && isBestCrew && !sc.requiredPlanetScanned) {
           this.startSignalCalibration(planet, char, feedbackEl, challengeEl, choicesEl);
           return;
         }

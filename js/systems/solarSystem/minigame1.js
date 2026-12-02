@@ -3,14 +3,18 @@ const SOLAR_MG_1 = {
   systemId: 'solar-system',
   stageNum: 1,
   difficulty: 'Ηλιακό Σύστημα • 1/4',
-  name: 'ΑΠΟΣΤΟΛΗ 1 — ΤΟ ΗΛΙΑΚΟ ΜΑΣ ΣΥΣΤΗΜΑ',
-  objective: 'Αναχώρησε από την ηλιακή ζώνη, σκάναρε τον κοντινό πλανήτη και πέρασε με ασφάλεια από τη ζώνη αστεροειδών.',
-  returnText: 'Το Σήμα Β καταγράφηκε. Επίστρεψε στο Σημείο Α.',
-  completeText: 'Η Αποστολή 1 του Ηλιακού Συστήματος ολοκληρώθηκε. Πάτα [Start] / [N] ή [2] για την επόμενη.',
-  pointA: { x: 1230, y: 1020, label: 'ΑΡΓΩ' },
-  pointB: { x: 1740, y: 840, label: 'ΣΗΜΑ Β' },
-  requiredPlanetId: 'venus',
+  name: 'ΑΠΟΣΤΟΛΗ 1 — ΑΦΙΞΗ ΣΤΟ ΣΥΣΤΗΜΑ',
+  objective: 'Μπες από την εξωτερική πύλη, σκάναρε τον Ποσειδώνα για να εντοπίσεις το επαναλαμβανόμενο σήμα και φτάσε στον σταθμό επικοινωνίας.',
+  returnText: 'Το σήμα καταγράφηκε. Επίστρεψε στην πύλη του συστήματος.',
+  completeText: 'Η Αργώ έφτασε στον σταθμό του Ποσειδώνα. Η επόμενη αποστολή ξεκινά από εδώ.',
+  pointA: { x: 100, y: 1675, label: 'ΠΥΛΗ ΣΥΣΤΗΜΑΤΟΣ' },
+  pointB: { x: 800, y: 1675, label: 'ΣΤΑΘΜΟΣ ΠΟΣΕΙΔΩΝΑ' },
+  requiredPlanetId: 'neptune',
+  routeMode: 'forward',
   useSystemLayout: true,
-  systemHazards: ['breakable'],
-  obstacles: []
+  systemHazards: [],
+  obstacles: [
+    { kind: 'breakable', x: 365, y: 1620, scale: 0.7 },
+    { kind: 'breakable', x: 510, y: 1715, scale: 0.8 }
+  ]
 };
