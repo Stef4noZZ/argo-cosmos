@@ -19,6 +19,8 @@ class HudAndModals {
     const closeMissionBtn = document.getElementById('close-mission-btn');
     const resumeMissionBtn = document.getElementById('resume-mission-btn');
     const toggleMapBtn = document.getElementById('toggle-map-btn');
+    const toggleControlsBtn = document.getElementById('toggle-controls-btn');
+    const controlsEl = document.getElementById('hud-controls');
     const nextStageBtn = document.getElementById('next-stage-btn');
     const replayStageBtn = document.getElementById('replay-stage-btn');
 
@@ -33,6 +35,13 @@ class HudAndModals {
     }
     if (toggleMapBtn) {
       toggleMapBtn.addEventListener('click', () => sc.fogAndMap.toggleSectorMap());
+    }
+    if (toggleControlsBtn && controlsEl) {
+      toggleControlsBtn.addEventListener('click', () => {
+        const expanded = toggleControlsBtn.getAttribute('aria-expanded') === 'true';
+        toggleControlsBtn.setAttribute('aria-expanded', String(!expanded));
+        controlsEl.classList.toggle('collapsed', expanded);
+      });
     }
     if (nextStageBtn) {
       nextStageBtn.addEventListener('click', () => {

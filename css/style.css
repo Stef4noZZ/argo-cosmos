@@ -112,6 +112,10 @@ body {
   max-width: 440px;
 }
 
+#hud-controls.collapsed {
+  display: none;
+}
+
 #gamepad-status[hidden] {
   display: none;
 }
@@ -340,6 +344,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 20;
   padding: 16px;
 }
@@ -350,8 +356,11 @@ body {
 
 .modal-card {
   width: min(720px, 100%);
+  max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: linear-gradient(180deg, #0d1629 0%, #070c18 100%);
   border: 1px solid rgba(217, 167, 74, 0.38);
   border-radius: 14px;
@@ -686,12 +695,12 @@ body {
     left: 10px;
   }
 
-  #hud-controls {
-    display: none;
-  }
-
   #hud-title {
     font-size: 0.7rem;
+  }
+
+  #hud-controls {
+    max-width: min(100%, 440px);
   }
 
   #mission-status,
