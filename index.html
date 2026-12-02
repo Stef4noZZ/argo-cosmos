@@ -19,17 +19,19 @@
       </div>
     </div>
     <div id="mission-status">Πορεία: Προς Σήμα Β • Χρόνος: 00:00.0 • Σκάφος: 100%</div>
-    <div id="systems-status">Ασπίδα: Έτοιμη • Λέιζερ: Έτοιμο • Boost: Έτοιμο • Φώτα: Κλειστά</div>
-    <div id="boost-meter-row">
-      <span id="boost-label">Boost: Έτοιμο</span>
-      <div class="boost-bar-track">
-        <div id="boost-bar-fill" class="boost-bar-fill"></div>
+    <div id="hud-status-row">
+      <div id="systems-status">Ασπίδα: Έτοιμη • Λέιζερ: Έτοιμο • Boost: Έτοιμο • Φώτα: Κλειστά</div>
+      <div id="boost-meter-row">
+        <span id="boost-label">Boost: Έτοιμο</span>
+        <div class="boost-bar-track">
+          <div id="boost-bar-fill" class="boost-bar-fill"></div>
+        </div>
       </div>
     </div>
     <div id="hud-controls">
-      Gamepad: Μοχλός/Σταυρός • A/X: Λέιζερ/Επιλογή • B/Circle: Ασπίδα/Πίσω • X/Square: Boost • Y/Triangle: Επαφή • RB: Φώτα • Select: Χάρτης • Start: Επόμενη Πίστα | Πλήκτρα: WASD/Βέλη, Space, Shift, C, E, L, J, M, N, 1-4
+      WASD / Βέλη: Πτήση · Space / A: Λέιζερ · Shift / B: Ασπίδα · C / X: Boost · E / Y / Κλικ: Επαφή
     </div>
-    <div id="gamepad-status">Χειριστήριο: Αναμονή σύνδεσης</div>
+    <div id="gamepad-status" hidden aria-live="polite"></div>
   </div>
 
   <!-- Κεντρική Κάρτα Αποστολής με κουμπί εξόδου πάνω δεξιά -->

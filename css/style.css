@@ -5,28 +5,31 @@
 }
 
 body {
-  background: #03060d;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(13, 33, 64, 0.32), transparent 58%),
+    #03060d;
   color: #e2e8f0;
   font-family: system-ui, -apple-system, sans-serif;
   overflow: hidden;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
 }
 
 #game-container {
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
 }
 
 #hud {
   position: fixed;
-  top: 14px;
+  top: auto;
+  bottom: 14px;
   left: 14px;
   right: 190px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 7px;
   pointer-events: none;
   z-index: 10;
 }
@@ -35,18 +38,27 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+}
+
+#hud-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  max-width: 700px;
 }
 
 #hud-title {
-  background: rgba(7, 12, 24, 0.88);
-  border: 1px solid rgba(217, 167, 74, 0.38);
-  padding: 6px 12px;
-  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(10, 23, 42, 0.92), rgba(7, 12, 24, 0.72));
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  padding: 7px 12px;
+  border-radius: 10px;
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   font-weight: 700;
-  color: #fcd34d;
+  color: #bae6fd;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 #hud-actions {
@@ -56,39 +68,57 @@ body {
 }
 
 .hud-btn {
-  background: rgba(13, 22, 41, 0.9);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(9, 20, 36, 0.84);
+  border: 1px solid rgba(125, 211, 252, 0.25);
   color: #f8fafc;
-  border-radius: 8px;
-  padding: 5px 10px;
+  border-radius: 10px;
+  padding: 7px 11px;
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  backdrop-filter: blur(12px);
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
 }
 
 .hud-btn:hover {
-  background: #1b2c4c;
-  border-color: #fbbf24;
+  background: #142a44;
+  border-color: #7dd3fc;
+  transform: translateY(-1px);
 }
 
 #mission-status,
 #systems-status,
 #hud-controls,
 #gamepad-status {
-  background: rgba(7, 12, 24, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  padding: 5px 10px;
-  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(8, 17, 31, 0.86), rgba(7, 12, 24, 0.72));
+  border: 1px solid rgba(148, 195, 220, 0.15);
+  padding: 6px 10px;
+  border-radius: 9px;
   font-size: 0.75rem;
   color: #cbd5e1;
+  max-width: 480px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+#mission-status {
   max-width: 560px;
 }
 
 #hud-controls,
 #gamepad-status {
-  font-size: 0.72rem;
-  color: #94a3b8;
+  font-size: 0.68rem;
+  color: #9fb3c8;
+  max-width: 440px;
+}
+
+#gamepad-status[hidden] {
+  display: none;
+}
+
+:is(button, canvas, [tabindex]):focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 3px;
 }
 
 /* Κεντρική κάρτα αποστολής με κουμπί κλεισίματος πάνω δεξιά */
@@ -259,14 +289,20 @@ body {
 
 .sector-map-card {
   width: min(800px, 96vw);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   background: linear-gradient(180deg, #0c1528 0%, #060b16 100%);
   border: 1px solid rgba(217, 167, 74, 0.42);
   border-radius: 14px;
-  padding: 14px 16px 16px;
+  padding: 8px 12px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
 }
 
 .sector-map-header {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -288,6 +324,8 @@ body {
 #sector-map-canvas {
   width: 100%;
   height: auto;
+  max-width: 760px;
+  margin: 0 auto;
   display: block;
   border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, 0.22);
@@ -427,7 +465,7 @@ body {
   border-radius: 8px;
   font-size: 0.74rem;
   color: #cbd5e1;
-  max-width: 560px;
+  max-width: 280px;
 }
 
 .boost-bar-track {
@@ -469,10 +507,75 @@ body {
   #hud {
     right: 14px;
     top: 10px;
+    bottom: auto;
     left: 10px;
   }
 
   #hud-controls {
     display: none;
+  }
+
+  #hud-title {
+    font-size: 0.7rem;
+  }
+
+  #mission-status,
+  #systems-status {
+    max-width: min(100%, 430px);
+    font-size: 0.68rem;
+  }
+
+  #hud-status-row {
+    max-width: min(100%, 430px);
+  }
+
+  #boost-meter-row {
+    max-width: min(100%, 330px);
+  }
+
+  .sector-map-card {
+    width: min(800px, 100%);
+    padding: 10px;
+  }
+
+  .sector-map-header {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  #sector-map-canvas {
+    width: min(100%, 640px);
+  }
+
+  #sector-map-hint {
+    text-align: right;
+  }
+}
+
+@media (max-height: 700px) {
+  .sector-map-card {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  #sector-map-canvas {
+    width: min(100%, 640px);
+  }
+}
+
+@media (max-height: 540px) {
+  #sector-map-canvas {
+    width: min(100%, 520px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

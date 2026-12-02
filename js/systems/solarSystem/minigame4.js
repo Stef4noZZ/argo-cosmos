@@ -4,13 +4,18 @@ const SOLAR_MG_4 = {
   stageNum: 4,
   difficulty: 'Ηλιακό Σύστημα • 4/4',
   name: 'ΑΠΟΣΤΟΛΗ 4 — ΟΡΙΑ ΠΟΣΕΙΔΩΝΑ',
-  objective: 'Φτάσε στα εξωτερικά όρια του Ηλιακού Συστήματος στο Σήμα Β και επέστρεψε στο Σημείο Α.',
+  objective: 'Ακολούθησε το άγνωστο σήμα, σάρωσε τον Ουρανό και επέστρεψε μέσα από το νέφος συντριμμιών.',
   returnText: 'Βρίσκεσαι στην επιστροφή προς το Σημείο Α.',
   completeText: 'Ολοκλήρωσες και τα 4 minigames του Ηλιακού Συστήματος!',
-  pointA: { x: 480, y: 1560, label: 'ΣΗΜΕΙΟ Α' },
-  pointB: { x: 2420, y: 540, label: 'ΣΗΜΑ Β' },
+  pointA: { x: 615, y: 1675, label: 'ΠΟΣΕΙΔΩΝΑΣ' },
+  pointB: { x: 2150, y: 1475, label: 'ΑΓΝΩΣΤΟ ΣΗΜΑ' },
+  requiredPlanetId: 'uranus',
   useSystemLayout: true,
-  obstacles: []
+  systemHazards: ['moving', 'breakable'],
+  obstacles: [
+    { kind: 'crystal', x: 1360, y: 1640, scale: 1.4 },
+    { kind: 'crystal', x: 1780, y: 1580, scale: 1.1 }
+  ]
 };
 
 const SOLAR_SYSTEM_CONFIG = {

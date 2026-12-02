@@ -6,9 +6,9 @@ const SOLAR_SYSTEM_DATA = {
     name: 'Ήλιος',
     x: 1400,
     y: 1050,
-    scale: 2.35,
+    scale: 1.55,
     scrollFactor: 1,
-    alpha: 0.42
+    alpha: 0.92
   },
   planets: [
     {
