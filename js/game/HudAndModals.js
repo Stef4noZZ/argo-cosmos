@@ -4,6 +4,8 @@ class HudAndModals {
     this.modalButtons = [];
     this.selectedModalIndex = 0;
     this.lastUiNavTime = 0;
+    this.signalCalibration = null;
+    this.signalCalibrationActive = false;
   }
 
   init() {
@@ -17,6 +19,8 @@ class HudAndModals {
     const closeMissionBtn = document.getElementById('close-mission-btn');
     const resumeMissionBtn = document.getElementById('resume-mission-btn');
     const toggleMapBtn = document.getElementById('toggle-map-btn');
+    const toggleControlsBtn = document.getElementById('toggle-controls-btn');
+    const controlsEl = document.getElementById('hud-controls');
     const nextStageBtn = document.getElementById('next-stage-btn');
     const replayStageBtn = document.getElementById('replay-stage-btn');
 
@@ -31,6 +35,13 @@ class HudAndModals {
     }
     if (toggleMapBtn) {
       toggleMapBtn.addEventListener('click', () => sc.fogAndMap.toggleSectorMap());
+    }
+    if (toggleControlsBtn && controlsEl) {
+      toggleControlsBtn.addEventListener('click', () => {
+        const expanded = toggleControlsBtn.getAttribute('aria-expanded') === 'true';
+        toggleControlsBtn.setAttribute('aria-expanded', String(!expanded));
+        controlsEl.classList.toggle('collapsed', expanded);
+      });
     }
     if (nextStageBtn) {
       nextStageBtn.addEventListener('click', () => {
@@ -48,8 +59,30 @@ class HudAndModals {
 
   setupPlanetModal() {
     const closeBtn = document.getElementById('close-modal-btn');
+    const frequencySlider = document.getElementById('scan-frequency');
+    const lockButton = document.getElementById('scan-lock-btn');
+
     if (closeBtn) {
       closeBtn.addEventListener('click', () => this.closePlanetModal());
+    }
+    if (frequencySlider) {
+      frequencySlider.addEventListener('input', () => this.updateSignalCalibration());
+      frequencySlider.addEventListener('keydown', (event) => {
+        if (!this.signalCalibrationActive) return;
+        const direction = ['ArrowRight', 'ArrowUp'].includes(event.key)
+          ? 1
+          : ['ArrowLeft', 'ArrowDown'].includes(event.key)
+            ? -1
+            : 0;
+        if (direction === 0) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        this.adjustSignalFrequency(direction);
+      });
+    }
+    if (lockButton) {
+      lockButton.addEventListener('click', () => this.completeSignalCalibration());
     }
   }
 
@@ -103,14 +136,20 @@ class HudAndModals {
 
     if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
     if (summaryEl) {
-      summaryEl.textContent = `Επιστρέψατε με ασφάλεια στο Σημείο Α (Κύτος: ${Math.max(0, sc.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
+      const destination =
+        stage.routeMode === 'forward' ? stage.pointB.label : 'Σημείο Α';
+      summaryEl.textContent = `Προορισμός: ${destination} (Κύτος: ${Math.max(0, sc.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
     }
     if (timeEl) {
       timeEl.textContent = `Χρόνος Ολοκλήρωσης: ${this.formatMissionTime(elapsedMs)}`;
     }
     if (nextBtn) {
-      const nextStage = sc.stages[(sc.currentStageIndex + 1) % sc.stages.length];
-      nextBtn.textContent = `Επόμενη Αποστολή (${nextStage.name})`;
+      const nextStageIndex = sc.currentStageIndex + 1;
+      if (nextStageIndex < sc.stages.length) {
+        nextBtn.textContent = `Επόμενη Αποστολή (${sc.stages[nextStageIndex].name})`;
+      } else {
+        nextBtn.textContent = 'Επανάληψη Ηλιακού Συστήματος';
+      }
     }
     if (overlay) {
       overlay.classList.remove('hidden');
@@ -143,11 +182,14 @@ class HudAndModals {
           ? stage.returnText
           : stage.completeText;
 
+    const activeTarget = sc.activeMissionTarget || stage.pointB;
     const phaseLabel =
       sc.missionPhase === 'TO_B'
-        ? 'Πορεία: Προς Σήμα Β'
+        ? activeTarget.hudLabel
+          ? `Πορεία: ${activeTarget.hudLabel}`
+          : `Πορεία: Προς ${activeTarget.label}`
         : sc.missionPhase === 'TO_A'
-          ? 'Πορεία: Επιστροφή στο Σημείο Α'
+          ? `Πορεία: Επιστροφή στο ${stage.pointA.label}`
           : 'Κατάσταση: Ολοκληρώθηκε';
 
     const formattedTime = this.formatMissionTime(elapsedMs);
@@ -208,10 +250,15 @@ class HudAndModals {
     const choicesEl = document.getElementById('crew-choices');
     const feedbackEl = document.getElementById('mission-feedback');
     const closeBtn = document.getElementById('close-modal-btn');
+    const calibrationEl = document.getElementById('scan-calibration');
 
     titleEl.textContent = `🪐 ${planet.name}`;
     challengeEl.textContent = planet.challenge;
     feedbackEl.textContent = 'Επίλεξε μέλος πληρώματος για ενίσχυση σκάφους & πλοήγησης.';
+    choicesEl.hidden = false;
+    calibrationEl.hidden = true;
+    this.signalCalibration = null;
+    this.signalCalibrationActive = false;
     choicesEl.innerHTML = '';
     this.modalButtons = [];
 
@@ -221,6 +268,14 @@ class HudAndModals {
       btn.className = 'crew-btn';
       btn.innerHTML = `<span class="avatar">${char.avatar}</span><span class="name">${char.name}</span><span class="role">${char.role}</span>`;
       btn.addEventListener('click', () => {
+        const stage = sc.stages[sc.currentStageIndex];
+        const needsSignalCalibration =
+          stage.signalCalibrationRequired && stage.requiredPlanetId === planet.id;
+        const isBestCrew = Array.isArray(planet.bestIds) && planet.bestIds.includes(char.id);
+        if (needsSignalCalibration && isBestCrew && !sc.requiredPlanetScanned) {
+          this.startSignalCalibration(planet, char, feedbackEl, challengeEl, choicesEl);
+          return;
+        }
         sc.applyCrewPlanetBonus(planet, char, feedbackEl);
       });
       choicesEl.appendChild(btn);
@@ -231,6 +286,91 @@ class HudAndModals {
     this.selectedModalIndex = 0;
     modal.classList.remove('hidden');
     this.highlightModalButton();
+  }
+
+  startSignalCalibration(planet, character, feedbackEl, challengeEl, choicesEl) {
+    this.signalCalibration = { planet, character, feedbackEl, targetFrequency: 64 };
+    this.signalCalibrationActive = true;
+    choicesEl.hidden = true;
+
+    const calibrationEl = document.getElementById('scan-calibration');
+    const frequencySlider = document.getElementById('scan-frequency');
+    const lockButton = document.getElementById('scan-lock-btn');
+
+    calibrationEl.hidden = false;
+    challengeEl.textContent = `${character.name} εντόπισε έναν αδύναμο φάρο στην ${planet.name}. Συντόνισε τον δέκτη για να καθαρίσει το σήμα.`;
+    feedbackEl.textContent = 'Χρησιμοποίησε το χειριστήριο ή τα βελάκια για να ρυθμίσεις τη συχνότητα.';
+    frequencySlider.disabled = false;
+    frequencySlider.value = '40';
+    lockButton.disabled = true;
+    lockButton.textContent = 'Κλείδωσε το σήμα';
+    this.modalButtons = [document.getElementById('close-modal-btn')];
+    this.selectedModalIndex = 0;
+    this.updateSignalCalibration();
+    this.highlightModalButton();
+    frequencySlider.focus();
+  }
+
+  updateSignalCalibration() {
+    if (!this.signalCalibrationActive || !this.signalCalibration) return;
+
+    const frequencySlider = document.getElementById('scan-frequency');
+    const frequencyValue = document.getElementById('scan-frequency-value');
+    const strengthTrack = document.getElementById('scan-strength-track');
+    const strengthFill = document.getElementById('scan-strength-fill');
+    const scanWave = document.getElementById('scan-wave');
+    const scanFeedback = document.getElementById('scan-feedback');
+    const lockButton = document.getElementById('scan-lock-btn');
+    const frequency = Number(frequencySlider.value);
+    const strength = Math.max(0, 100 - Math.abs(frequency - this.signalCalibration.targetFrequency) * 3);
+
+    frequencyValue.textContent = `${frequency} MHz`;
+    strengthTrack.setAttribute('aria-valuenow', String(strength));
+    strengthFill.style.width = `${strength}%`;
+    strengthFill.classList.toggle('signal-locked', strength >= 95);
+    scanWave.style.transform = `translateY(-50%) scaleY(${Math.max(0.15, strength / 100)})`;
+    lockButton.disabled = strength < 95;
+
+    if (strength >= 95) {
+      scanFeedback.textContent = 'Καθαρό σήμα! Κλείδωσέ το για να καταγράψεις τα δεδομένα.';
+    } else if (strength >= 70) {
+      scanFeedback.textContent = 'Πλησιάζεις — συνέχισε με μικρές ρυθμίσεις.';
+    } else if (strength >= 40) {
+      scanFeedback.textContent = 'Το σήμα είναι αδύναμο. Δοκίμασε άλλη συχνότητα.';
+    } else {
+      scanFeedback.textContent = 'Δεν υπάρχει καθαρή λήψη σε αυτή τη συχνότητα.';
+    }
+  }
+
+  adjustSignalFrequency(direction) {
+    const frequencySlider = document.getElementById('scan-frequency');
+    frequencySlider.value = String(
+      Math.max(20, Math.min(80, Number(frequencySlider.value) + direction))
+    );
+    this.updateSignalCalibration();
+  }
+
+  completeSignalCalibration() {
+    if (!this.signalCalibrationActive || !this.signalCalibration) return;
+
+    const frequencySlider = document.getElementById('scan-frequency');
+    const strength = Math.max(
+      0,
+      100 - Math.abs(Number(frequencySlider.value) - this.signalCalibration.targetFrequency) * 3
+    );
+    if (strength < 95) {
+      this.updateSignalCalibration();
+      return;
+    }
+
+    const { planet, character, feedbackEl } = this.signalCalibration;
+    this.signalCalibrationActive = false;
+    frequencySlider.disabled = true;
+    const lockButton = document.getElementById('scan-lock-btn');
+    lockButton.disabled = true;
+    lockButton.textContent = 'Το σήμα καταγράφηκε';
+    document.getElementById('scan-feedback').textContent = 'Κλείδωμα επιτυχές — τα δεδομένα καταγράφηκαν.';
+    this.scene.applyCrewPlanetBonus(planet, character, feedbackEl, true);
   }
 
   getGridColumns() {
@@ -283,6 +423,8 @@ class HudAndModals {
     const sc = this.scene;
     sc.modalOpen = false;
     sc.activePlanet = null;
+    this.signalCalibrationActive = false;
+    this.signalCalibration = null;
     if (sc.time) {
       sc.lastFrameTime = sc.time.now;
     }
@@ -291,7 +433,7 @@ class HudAndModals {
   }
 
   handleModalGamepad(time, pad) {
-    if (!pad || this.modalButtons.length === 0) return;
+    if (!pad) return;
 
     const deadzone = 0.45;
     let dx = 0;
@@ -304,6 +446,23 @@ class HudAndModals {
     if (Math.abs(pad.leftStick.y) > deadzone) dy = Math.sign(pad.leftStick.y);
     else if (pad.buttons[12] && pad.buttons[12].pressed) dy = -1;
     else if (pad.buttons[13] && pad.buttons[13].pressed) dy = 1;
+
+    if (this.signalCalibrationActive) {
+      const tuningDirection = dx !== 0 ? dx : -dy;
+      if (tuningDirection !== 0 && time - this.lastUiNavTime > 90) {
+        this.lastUiNavTime = time;
+        this.adjustSignalFrequency(tuningDirection);
+      }
+
+      if (this.scene.isPadButtonJustPressed(pad, 0)) {
+        this.completeSignalCalibration();
+      } else if (this.scene.isPadButtonJustPressed(pad, 1)) {
+        this.closePlanetModal();
+      }
+      return;
+    }
+
+    if (this.modalButtons.length === 0) return;
 
     if ((dx !== 0 || dy !== 0) && time - this.lastUiNavTime > 190) {
       this.lastUiNavTime = time;

@@ -179,11 +179,53 @@ class FogAndMap {
       ctx.stroke();
     }
 
+    const sun = this.getActiveSystemSun(stage);
+    if (sun) {
+      const sunX = (sun.x / sc.worldW) * w;
+      const sunY = (sun.y / sc.worldH) * h;
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.13)';
+      ctx.lineWidth = 1;
+      sc.planetZones.forEach((zone) => {
+        const orbitRadius = Phaser.Math.Distance.Between(sun.x, sun.y, zone.x, zone.y);
+        ctx.beginPath();
+        ctx.ellipse(
+          sunX,
+          sunY,
+          (orbitRadius / sc.worldW) * w,
+          (orbitRadius / sc.worldH) * h,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+      });
+    }
+
     if (this.fogCanvasTex) {
       ctx.save();
       ctx.globalAlpha = 0.72;
       ctx.drawImage(this.fogCanvasTex.getCanvas(), 0, 0, w, h);
       ctx.restore();
+    }
+
+    if (sun) {
+      const sunX = (sun.x / sc.worldW) * w;
+      const sunY = (sun.y / sc.worldH) * h;
+      const glow = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, 20);
+      glow.addColorStop(0, 'rgba(253, 230, 138, 0.95)');
+      glow.addColorStop(0.3, 'rgba(251, 191, 36, 0.68)');
+      glow.addColorStop(1, 'rgba(217, 119, 6, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText('ΗΛΙΟΣ', sunX + 9, sunY - 7);
     }
 
     sc.planetZones.forEach((zone) => {
@@ -192,7 +234,7 @@ class FogAndMap {
       const py = (zone.y / sc.worldH) * h;
       ctx.fillStyle = `#${zone.data.color.toString(16).padStart(6, '0')}`;
       ctx.beginPath();
-      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+      ctx.arc(px, py, 5.5, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#cbd5e1';
@@ -212,16 +254,17 @@ class FogAndMap {
     });
 
     if (stage) {
-      if (sc.missionPhase === 'TO_B' && stage.pointB) {
-        const bx = (stage.pointB.x / sc.worldW) * w;
-        const by = (stage.pointB.y / sc.worldH) * h;
+      const target = sc.activeMissionTarget || stage.pointB;
+      if (sc.missionPhase === 'TO_B' && target) {
+        const bx = (target.x / sc.worldW) * w;
+        const by = (target.y / sc.worldH) * h;
         ctx.fillStyle = '#34d399';
         ctx.beginPath();
         ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#6ee7b7';
         ctx.font = '12px system-ui, sans-serif';
-        ctx.fillText(stage.pointB.label || 'ΣΗΜΑ Β', bx + 9, by + 4);
+        ctx.fillText(target.label || 'ΣΗΜΑ Β', bx + 9, by + 4);
       } else if (sc.missionPhase === 'TO_A' && stage.pointA) {
         const ax = (stage.pointA.x / sc.worldW) * w;
         const ay = (stage.pointA.y / sc.worldH) * h;
@@ -237,10 +280,22 @@ class FogAndMap {
 
     const sx = (sc.ship.x / sc.worldW) * w;
     const sy = (sc.ship.y / sc.worldH) * h;
-    ctx.fillStyle = '#ffffff';
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(sc.ship.rotation);
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
     ctx.beginPath();
-    ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(8, 0);
+    ctx.lineTo(-5, -4.5);
+    ctx.lineTo(-3, 0);
+    ctx.lineTo(-5, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   createMiniRadar() {
@@ -275,9 +330,10 @@ class FogAndMap {
     }
 
     if (stage) {
-      if (sc.missionPhase === 'TO_B' && stage.pointB) {
-        const bx = this.radarX + (stage.pointB.x / sc.worldW) * this.radarW;
-        const by = this.radarY + (stage.pointB.y / sc.worldH) * this.radarH;
+      const target = sc.activeMissionTarget || stage.pointB;
+      if (sc.missionPhase === 'TO_B' && target) {
+        const bx = this.radarX + (target.x / sc.worldW) * this.radarW;
+        const by = this.radarY + (target.y / sc.worldH) * this.radarH;
         g.fillStyle(0x34d399, 1);
         g.fillCircle(bx, by, 3.8);
       } else if (sc.missionPhase === 'TO_A' && stage.pointA) {

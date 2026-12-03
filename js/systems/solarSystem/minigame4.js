@@ -3,14 +3,21 @@ const SOLAR_MG_4 = {
   systemId: 'solar-system',
   stageNum: 4,
   difficulty: 'Ηλιακό Σύστημα • 4/4',
-  name: 'ΑΠΟΣΤΟΛΗ 4 — ΟΡΙΑ ΠΟΣΕΙΔΩΝΑ',
-  objective: 'Φτάσε στα εξωτερικά όρια του Ηλιακού Συστήματος στο Σήμα Β και επέστρεψε στο Σημείο Α.',
-  returnText: 'Βρίσκεσαι στην επιστροφή προς το Σημείο Α.',
-  completeText: 'Ολοκλήρωσες και τα 4 minigames του Ηλιακού Συστήματος!',
-  pointA: { x: 480, y: 1560, label: 'ΣΗΜΕΙΟ Α' },
-  pointB: { x: 2420, y: 540, label: 'ΣΗΜΑ Β' },
+  name: 'ΑΠΟΣΤΟΛΗ 4 — Η ΠΗΓΗ ΤΟΥ ΣΗΜΑΤΟΣ',
+  objective: 'Από τον Άρη ακολούθησε τις συντεταγμένες ως την Αφροδίτη. Συντόνισε τον δέκτη και μετέφερε τα δεδομένα στον γήινο σταθμό.',
+  returnText: 'Τα δεδομένα μεταδόθηκαν. Επίστρεψε στο φυλάκιο του Άρη.',
+  completeText: 'Το σήμα αποκωδικοποιήθηκε και μεταδόθηκε στον γήινο σταθμό. Η Αργώ είναι έτοιμη για το επόμενο ταξίδι.',
+  pointA: { x: 1190, y: 1355, label: 'ΦΥΛΑΚΙΟ ΑΡΗ' },
+  pointB: { x: 1815, y: 1255, label: 'ΓΗΙΝΟΣ ΣΤΑΘΜΟΣ' },
+  requiredPlanetId: 'venus',
+  routeMode: 'forward',
+  signalCalibrationRequired: true,
   useSystemLayout: true,
-  obstacles: []
+  systemHazards: ['moving'],
+  obstacles: [
+    { kind: 'breakable', x: 1430, y: 950, scale: 1.1 },
+    { kind: 'breakable', x: 1550, y: 1100, scale: 0.9 }
+  ]
 };
 
 const SOLAR_SYSTEM_CONFIG = {
