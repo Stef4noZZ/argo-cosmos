@@ -10,6 +10,110 @@
 <body>
   <div id="game-container"></div>
 
+  <main id="galaxy-map-overlay" class="galaxy-map-overlay" aria-labelledby="galaxy-map-title">
+    <header class="galaxy-map-header">
+      <div>
+        <div class="galaxy-eyebrow">ΑΡΓΩ // ΔΙΚΤΥΟ ΜΑΚΡΙΝΗΣ ΠΛΟΗΓΗΣΗΣ</div>
+        <h1 id="galaxy-map-title">Γαλαξιακός Χάρτης</h1>
+        <p>Επίλεξε ένα αστρικό σύστημα για να ξεκινήσεις την εξερεύνηση.</p>
+      </div>
+      <div class="galaxy-availability">
+        <span class="availability-dot" aria-hidden="true"></span>
+        <span><strong>01</strong> ΣΥΣΤΗΜΑ ΔΙΑΘΕΣΙΜΟ</span>
+      </div>
+    </header>
+
+    <div class="galaxy-workspace">
+      <section class="galaxy-map-field" aria-label="Αστρικά συστήματα του Γαλαξία">
+        <svg class="galaxy-art" viewBox="0 0 1000 700" aria-hidden="true">
+          <defs>
+            <radialGradient id="galaxy-core">
+              <stop offset="0" stop-color="#fff3c4" stop-opacity=".95" />
+              <stop offset=".08" stop-color="#f8cb78" stop-opacity=".72" />
+              <stop offset=".34" stop-color="#a88bea" stop-opacity=".24" />
+              <stop offset="1" stop-color="#637df0" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="galaxy-arm" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#75d9f6" stop-opacity="0" />
+              <stop offset=".48" stop-color="#8f9cf5" stop-opacity=".42" />
+              <stop offset="1" stop-color="#e0b7ff" stop-opacity="0" />
+            </linearGradient>
+            <filter id="galaxy-soft-glow">
+              <feGaussianBlur stdDeviation="18" />
+            </filter>
+          </defs>
+          <ellipse cx="500" cy="350" rx="440" ry="205" transform="rotate(-18 500 350)" fill="#405bb4" opacity=".11" filter="url(#galaxy-soft-glow)" />
+          <ellipse cx="500" cy="350" rx="420" ry="170" transform="rotate(-18 500 350)" fill="#7187d9" opacity=".07" />
+          <g fill="none" stroke="url(#galaxy-arm)" stroke-linecap="round">
+            <path d="M500 350 C605 292 620 209 745 188 C832 174 873 236 950 207" stroke-width="42" opacity=".48" />
+            <path d="M500 350 C392 292 370 229 267 234 C183 238 150 193 82 176" stroke-width="36" opacity=".42" />
+            <path d="M500 350 C404 411 390 486 282 505 C197 520 163 472 86 493" stroke-width="38" opacity=".42" />
+            <path d="M500 350 C613 409 637 485 748 478 C833 472 873 521 944 541" stroke-width="42" opacity=".46" />
+          </g>
+          <circle cx="500" cy="350" r="152" fill="url(#galaxy-core)" />
+          <circle cx="500" cy="350" r="5" fill="#fff5d5" />
+          <g fill="#dbeafe">
+            <circle cx="122" cy="112" r="1.5" /><circle cx="207" cy="335" r="1.2" />
+            <circle cx="302" cy="103" r="1" /><circle cx="372" cy="177" r="1.4" />
+            <circle cx="733" cy="106" r="1.2" /><circle cx="866" cy="335" r="1.5" />
+            <circle cx="787" cy="594" r="1.1" /><circle cx="599" cy="580" r="1.4" />
+            <circle cx="184" cy="578" r="1.2" /><circle cx="928" cy="120" r="1" />
+          </g>
+        </svg>
+
+        <button
+          id="solar-system-node"
+          class="galaxy-node galaxy-node-active galaxy-node-solar"
+          type="button"
+          data-system-id="solar-system"
+          aria-pressed="true"
+          aria-controls="galaxy-system-details"
+        >
+          <span class="galaxy-node-orbit" aria-hidden="true"></span>
+          <span class="galaxy-node-core" aria-hidden="true"></span>
+          <span class="galaxy-node-label">Ηλιακό Σύστημα</span>
+          <span class="galaxy-node-state">ΔΙΑΘΕΣΙΜΟ</span>
+        </button>
+        <button class="galaxy-node galaxy-node-preview galaxy-node-alpha" type="button" disabled aria-label="Άλφα Κενταύρου, προσεχώς">
+          <span class="galaxy-node-core" aria-hidden="true"></span>
+          <span class="galaxy-node-label">Άλφα Κενταύρου</span>
+          <span class="galaxy-node-state">ΠΡΟΣΕΧΩΣ</span>
+        </button>
+        <button class="galaxy-node galaxy-node-preview galaxy-node-trappist" type="button" disabled aria-label="TRAPPIST-1, προσεχώς">
+          <span class="galaxy-node-core" aria-hidden="true"></span>
+          <span class="galaxy-node-label">TRAPPIST-1</span>
+          <span class="galaxy-node-state">ΠΡΟΣΕΧΩΣ</span>
+        </button>
+        <button class="galaxy-node galaxy-node-preview galaxy-node-kepler" type="button" disabled aria-label="Kepler-186, προσεχώς">
+          <span class="galaxy-node-core" aria-hidden="true"></span>
+          <span class="galaxy-node-label">Kepler-186</span>
+          <span class="galaxy-node-state">ΠΡΟΣΕΧΩΣ</span>
+        </button>
+        <div class="galaxy-map-caption"><span></span> ΓΑΛΑΞΙΑΚΟΣ ΒΡΑΧΙΟΝΑΣ ΤΟΥ ΩΡΙΩΝΑ</div>
+      </section>
+
+      <aside class="galaxy-sidebar">
+        <div class="galaxy-legend">
+          <span><i class="legend-dot legend-dot-active"></i> Διαθέσιμο</span>
+          <span><i class="legend-dot legend-dot-preview"></i> Προσεχώς</span>
+        </div>
+        <section id="galaxy-system-details" class="galaxy-system-details" aria-live="polite">
+          <div class="galaxy-card-kicker"><span></span> ΕΝΕΡΓΟ ΣΥΣΤΗΜΑ</div>
+          <h2>Ηλιακό Σύστημα</h2>
+          <p>Ξεκίνα από τα όρια του συστήματος και ακολούθησε τη συνεχή διαδρομή μέχρι τη Γη.</p>
+          <div class="galaxy-system-meta">
+            <strong>04</strong>
+            <span>ΣΥΝΔΕΔΕΜΕΝΕΣ ΑΠΟΣΤΟΛΕΣ</span>
+          </div>
+          <button id="enter-solar-system-btn" class="primary-action-btn galaxy-enter-btn" type="button">
+            ΕΙΣΟΔΟΣ ΣΤΟ ΣΥΣΤΗΜΑ <span aria-hidden="true">→</span>
+          </button>
+        </section>
+        <p class="galaxy-map-hint">Επίλεξε τον Ηλιακό κόμβο και πάτησε Είσοδος.</p>
+      </aside>
+    </div>
+  </main>
+
   <div id="hud">
     <div id="hud-top-row">
       <div id="hud-title">ΑΡΓΩ // ΗΛΙΑΚΟ ΣΥΣΤΗΜΑ</div>
@@ -58,6 +162,7 @@
       <div class="complete-actions">
         <button id="next-stage-btn" class="primary-action-btn" type="button">Επόμενη Αποστολή</button>
         <button id="replay-stage-btn" class="secondary-action-btn" type="button">Επανάληψη Πίστας</button>
+        <button id="return-to-galaxy-btn" class="secondary-action-btn" type="button" hidden>Χάρτης Γαλαξία</button>
       </div>
     </div>
   </div>
@@ -137,6 +242,7 @@
   <script src="js/systems/solarSystem/minigame3.js"></script>
   <script src="js/systems/solarSystem/minigame4.js"></script>
   <script src="js/game/FogAndMap.js"></script>
+  <script src="js/game/GalaxyMap.js"></script>
   <script src="js/game/HudAndModals.js"></script>
   <script src="js/game/MainScene.js"></script>
 </body>

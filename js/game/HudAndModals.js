@@ -23,6 +23,7 @@ class HudAndModals {
     const controlsEl = document.getElementById('hud-controls');
     const nextStageBtn = document.getElementById('next-stage-btn');
     const replayStageBtn = document.getElementById('replay-stage-btn');
+    const returnToGalaxyBtn = document.getElementById('return-to-galaxy-btn');
 
     if (toggleMissionBtn) {
       toggleMissionBtn.addEventListener('click', () => this.toggleMissionModal());
@@ -53,6 +54,12 @@ class HudAndModals {
       replayStageBtn.addEventListener('click', () => {
         this.closeStageCompleteModal();
         sc.loadStage(sc.currentStageIndex, true);
+      });
+    }
+    if (returnToGalaxyBtn) {
+      returnToGalaxyBtn.addEventListener('click', () => {
+        this.closeStageCompleteModal();
+        sc.galaxyMap.show();
       });
     }
   }
@@ -133,12 +140,17 @@ class HudAndModals {
     const summaryEl = document.getElementById('complete-summary');
     const timeEl = document.getElementById('complete-time');
     const nextBtn = document.getElementById('next-stage-btn');
+    const returnToGalaxyBtn = document.getElementById('return-to-galaxy-btn');
+    const isFinalStage = sc.currentStageIndex === sc.stages.length - 1;
 
     if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
     if (summaryEl) {
       const destination =
         stage.routeMode === 'forward' ? stage.pointB.label : 'Σημείο Α';
-      summaryEl.textContent = `Προορισμός: ${destination} (Κύτος: ${Math.max(0, sc.hull)}%). Επιλέξτε επόμενη αποστολή ή επανάληψη.`;
+      const nextStep = isFinalStage
+        ? 'Επέστρεψε στον χάρτη ή επανάλαβε το Ηλιακό Σύστημα.'
+        : 'Επίλεξε την επόμενη αποστολή ή επανάλαβε την τρέχουσα.';
+      summaryEl.textContent = `Προορισμός: ${destination} (Κύτος: ${Math.max(0, sc.hull)}%). ${nextStep}`;
     }
     if (timeEl) {
       timeEl.textContent = `Χρόνος Ολοκλήρωσης: ${this.formatMissionTime(elapsedMs)}`;
@@ -151,6 +163,7 @@ class HudAndModals {
         nextBtn.textContent = 'Επανάληψη Ηλιακού Συστήματος';
       }
     }
+    if (returnToGalaxyBtn) returnToGalaxyBtn.hidden = !isFinalStage;
     if (overlay) {
       overlay.classList.remove('hidden');
     }

@@ -54,11 +54,13 @@ class MainScene extends Phaser.Scene {
     this.completeModalOpen = false;
     this.restartModalOpen = false;
     this.mapOpen = false;
+    this.galaxyMapOpen = false;
     this.activePlanet = null;
     this.modalOpen = false;
     this.prevPadButtons = {};
 
     this.fogAndMap = new FogAndMap(this);
+    this.galaxyMap = new GalaxyMap(this);
     this.hudAndModals = new HudAndModals(this);
 
     this.missionStartTime = 0;
@@ -82,6 +84,7 @@ class MainScene extends Phaser.Scene {
     this.setupRestartModal();
     this.setupControls();
     this.loadStage(0, true);
+    this.galaxyMap.init();
 
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
     this.cameras.main.startFollow(this.ship, true, 0.055, 0.055);
@@ -1032,6 +1035,7 @@ class MainScene extends Phaser.Scene {
 
     const flightPaused =
       this.missionPhase === 'COMPLETED' ||
+      this.galaxyMapOpen ||
       this.missionModalOpen ||
       this.restartModalOpen ||
       this.modalOpen ||
@@ -1088,6 +1092,13 @@ class MainScene extends Phaser.Scene {
     });
 
     const pad = this.input.gamepad && this.input.gamepad.pad1;
+
+    if (this.galaxyMapOpen) {
+      this.shieldActive = false;
+      if (this.isPadButtonJustPressed(pad, 0)) this.galaxyMap.enterSelectedSystem();
+      this.syncPadButtons(pad);
+      return;
+    }
 
     if (this.restartModalOpen) {
       this.shieldActive = false;
