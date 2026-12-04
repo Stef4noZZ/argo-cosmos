@@ -21,7 +21,7 @@ class GalaxyMap {
 
     const solarSystemNode = this.systemNodes.find((node) => node.dataset.systemId === 'solar-system');
     if (solarSystemNode) this.selectSystem(solarSystemNode);
-    this.show();
+    if (this.overlay) this.overlay.classList.add('hidden');
   }
 
   selectSystem(node) {

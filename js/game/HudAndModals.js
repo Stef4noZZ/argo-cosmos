@@ -23,7 +23,6 @@ class HudAndModals {
     const controlsEl = document.getElementById('hud-controls');
     const nextStageBtn = document.getElementById('next-stage-btn');
     const replayStageBtn = document.getElementById('replay-stage-btn');
-    const returnToGalaxyBtn = document.getElementById('return-to-galaxy-btn');
 
     if (toggleMissionBtn) {
       toggleMissionBtn.addEventListener('click', () => this.toggleMissionModal());
@@ -54,12 +53,6 @@ class HudAndModals {
       replayStageBtn.addEventListener('click', () => {
         this.closeStageCompleteModal();
         sc.loadStage(sc.currentStageIndex, true);
-      });
-    }
-    if (returnToGalaxyBtn) {
-      returnToGalaxyBtn.addEventListener('click', () => {
-        this.closeStageCompleteModal();
-        sc.galaxyMap.show();
       });
     }
   }
@@ -140,7 +133,6 @@ class HudAndModals {
     const summaryEl = document.getElementById('complete-summary');
     const timeEl = document.getElementById('complete-time');
     const nextBtn = document.getElementById('next-stage-btn');
-    const returnToGalaxyBtn = document.getElementById('return-to-galaxy-btn');
     const isFinalStage = sc.currentStageIndex === sc.stages.length - 1;
 
     if (titleEl) titleEl.textContent = `Επιτυχία — ${stage.name}`;
@@ -148,7 +140,7 @@ class HudAndModals {
       const destination =
         stage.routeMode === 'forward' ? stage.pointB.label : 'Σημείο Α';
       const nextStep = isFinalStage
-        ? 'Επέστρεψε στον χάρτη ή επανάλαβε το Ηλιακό Σύστημα.'
+        ? 'Η Αργώ πέρασε τα όρια του Ηλιακού Συστήματος. Άνοιξε τον γαλαξιακό χάρτη για το επόμενο ταξίδι.'
         : 'Επίλεξε την επόμενη αποστολή ή επανάλαβε την τρέχουσα.';
       summaryEl.textContent = `Προορισμός: ${destination} (Κύτος: ${Math.max(0, sc.hull)}%). ${nextStep}`;
     }
@@ -160,10 +152,9 @@ class HudAndModals {
       if (nextStageIndex < sc.stages.length) {
         nextBtn.textContent = `Επόμενη Αποστολή (${sc.stages[nextStageIndex].name})`;
       } else {
-        nextBtn.textContent = 'Επανάληψη Ηλιακού Συστήματος';
+        nextBtn.textContent = 'Αποκάλυψη Γαλαξιακού Χάρτη';
       }
     }
-    if (returnToGalaxyBtn) returnToGalaxyBtn.hidden = !isFinalStage;
     if (overlay) {
       overlay.classList.remove('hidden');
     }
@@ -282,10 +273,12 @@ class HudAndModals {
       btn.innerHTML = `<span class="avatar">${char.avatar}</span><span class="name">${char.name}</span><span class="role">${char.role}</span>`;
       btn.addEventListener('click', () => {
         const stage = sc.stages[sc.currentStageIndex];
-        const needsSignalCalibration =
-          stage.signalCalibrationRequired && stage.requiredPlanetId === planet.id;
+        const waypoint = sc.getCurrentWaypoint(stage);
+        const needsSignalCalibration = Boolean(
+          waypoint && waypoint.signalCalibrationRequired && waypoint.planetId === planet.id
+        );
         const isBestCrew = Array.isArray(planet.bestIds) && planet.bestIds.includes(char.id);
-        if (needsSignalCalibration && isBestCrew && !sc.requiredPlanetScanned) {
+        if (needsSignalCalibration && isBestCrew) {
           this.startSignalCalibration(planet, char, feedbackEl, challengeEl, choicesEl);
           return;
         }
@@ -309,8 +302,10 @@ class HudAndModals {
     const calibrationEl = document.getElementById('scan-calibration');
     const frequencySlider = document.getElementById('scan-frequency');
     const lockButton = document.getElementById('scan-lock-btn');
+    const frequencyTag = document.getElementById('scan-frequency-tag');
 
     calibrationEl.hidden = false;
+    if (frequencyTag) frequencyTag.textContent = `${planet.name.toUpperCase()} • ΣΗΜΑ`;
     challengeEl.textContent = `${character.name} εντόπισε έναν αδύναμο φάρο στην ${planet.name}. Συντόνισε τον δέκτη για να καθαρίσει το σήμα.`;
     feedbackEl.textContent = 'Χρησιμοποίησε το χειριστήριο ή τα βελάκια για να ρυθμίσεις τη συχνότητα.';
     frequencySlider.disabled = false;

@@ -636,6 +636,7 @@ body {
 .feedback-warn {
   color: #fbbf24;
   font-weight: 700;
+  font-size: 1.2em;
   margin-right: 4px;
 }
 

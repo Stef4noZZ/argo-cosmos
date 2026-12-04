@@ -22,6 +22,7 @@ class MainScene extends Phaser.Scene {
 
     this.lastShotTime = 0;
     this.shieldActive = false;
+    this.shieldRadius = 40;
     this.boostActiveUntil = 0;
     this.boostCooldownUntil = 0;
     this.invulnUntil = 0;
@@ -45,10 +46,12 @@ class MainScene extends Phaser.Scene {
           ? STAGES
           : [STAGE_1, STAGE_2, STAGE_3, STAGE_4];
     this.currentStageIndex = 0;
+    this.currentWaypointIndex = 0;
     this.missionPhase = 'TO_B';
-    this.requiredPlanetScanned = false;
     this.scanReminderUntil = 0;
     this.activeMissionTarget = null;
+    this.checkpointMessage = '';
+    this.checkpointMessageUntil = 0;
 
     this.missionModalOpen = false;
     this.completeModalOpen = false;
@@ -426,7 +429,7 @@ class MainScene extends Phaser.Scene {
     });
 
     const sunLabel = this.add
-      .text(data.sun.x, data.sun.y + 84, 'ΗΛΙΟΣ', {
+      .text(data.sun.x, data.sun.y + Math.max(84, (data.sun.scale || 1.55) * 58), 'ΗΛΙΟΣ', {
         fontSize: '11px',
         color: '#fde68a',
         backgroundColor: 'rgba(7,12,24,0.72)',
@@ -444,7 +447,8 @@ class MainScene extends Phaser.Scene {
 
     const size = 256;
     const center = size / 2;
-    const radius = planet.id === 'jupiter' ? 76 : planet.id === 'saturn' ? 70 : 66;
+    const radius =
+      planet.visualRadius ?? (planet.id === 'jupiter' ? 76 : planet.id === 'saturn' ? 70 : 66);
     const texture = this.textures.createCanvas(textureKey, size, size);
     const ctx = texture.getContext();
     let seed = planet.id.split('').reduce((value, char) => value + char.charCodeAt(0), 0);
@@ -585,7 +589,7 @@ class MainScene extends Phaser.Scene {
 
       this.createPlanetTexture(p);
       const planetImg = this.add.image(px, py, `planet-tex-${p.id}`).setDepth(4);
-      const visualRadius = p.id === 'jupiter' ? 76 : p.id === 'saturn' ? 70 : 66;
+      const visualRadius = p.visualRadius ?? (p.id === 'jupiter' ? 76 : p.id === 'saturn' ? 70 : 66);
       const label = this.add
         .text(px, py + visualRadius + 18, p.name, {
           fontSize: '13px',
@@ -683,7 +687,7 @@ class MainScene extends Phaser.Scene {
     this.boostReadyRing.setStrokeStyle(1.5, 0x38bdf8, 0.45);
     this.boostReadyRing.setFillStyle(0x38bdf8, 0);
 
-    this.shieldGraphic = this.add.circle(0, 0, 40, 0x38bdf8, 0.22).setDepth(9);
+    this.shieldGraphic = this.add.circle(0, 0, this.shieldRadius, 0x38bdf8, 0.22).setDepth(9);
     this.shieldGraphic.setStrokeStyle(2, 0x7dd3fc, 0.92);
     this.shieldGraphic.setVisible(false);
 
@@ -715,6 +719,7 @@ class MainScene extends Phaser.Scene {
 
     const moonsCfg = Array.isArray(sysData.moons) ? sysData.moons : [];
     const beltCfg = Array.isArray(sysData.asteroidBelt) ? sysData.asteroidBelt : [];
+    const sun = sysData.sun || { x: this.worldW / 2, y: this.worldH / 2 };
     const list = [];
 
     const hazardKinds = Array.isArray(stage.systemHazards) ? stage.systemHazards : null;
@@ -737,15 +742,21 @@ class MainScene extends Phaser.Scene {
 
     beltCfg.forEach((a) => {
       if (hazardKinds && !hazardKinds.includes('breakable')) return;
+      const phase = a.phase || 0;
+      const orbitR = a.orbitR || 0;
       list.push({
         kind: 'breakable',
-        x: a.x,
-        y: a.y,
+        x: orbitR ? sun.x + Math.cos(phase) * orbitR : a.x,
+        y: orbitR ? sun.y + Math.sin(phase) * orbitR : a.y,
+        centerX: sun.x,
+        centerY: sun.y,
+        orbitR,
         rx: a.rx || 30,
         ry: a.ry || 24,
         speed: a.speed || 0.0006,
-        phase: a.phase || 0,
-        scale: a.scale || 1.0
+        phase,
+        scale: a.scale || 1.0,
+        shieldInteraction: a.shieldInteraction || 'repel'
       });
     });
 
@@ -784,8 +795,12 @@ class MainScene extends Phaser.Scene {
         ry: cfg.ry || 0,
         phase: cfg.phase || 0,
         speed: cfg.speed || 0.0009,
+        shieldInteraction: cfg.shieldInteraction || 'repel',
         revealed: false
       });
+      const obstacle = this.obstacles[this.obstacles.length - 1];
+      obstacle.revealed = this.fogAndMap.isPositionDiscovered(sprite.x, sprite.y);
+      sprite.setVisible(obstacle.revealed);
     });
   }
 
@@ -793,9 +808,11 @@ class MainScene extends Phaser.Scene {
     this.currentStageIndex = Phaser.Math.Clamp(stageIdx, 0, this.stages.length - 1);
     const stage = this.stages[this.currentStageIndex];
 
+    this.currentWaypointIndex = 0;
     this.missionPhase = 'TO_B';
-    this.requiredPlanetScanned = false;
     this.scanReminderUntil = 0;
+    this.checkpointMessage = '';
+    this.checkpointMessageUntil = 0;
     if (fullHeal) this.hull = this.maxHull;
     this.shieldActive = false;
     this.closeRestartModal();
@@ -811,6 +828,9 @@ class MainScene extends Phaser.Scene {
     this.ship.setPosition(stage.pointA.x, stage.pointA.y);
     this.ship.setVelocity(0, 0);
     this.ship.setAcceleration(0, 0);
+    this.planetZones.forEach((zone) => {
+      zone.rewardUsed = false;
+    });
 
     this.pointASprite.setPosition(stage.pointA.x, stage.pointA.y);
     this.pointALabel.setPosition(stage.pointA.x, stage.pointA.y + 30);
@@ -820,7 +840,6 @@ class MainScene extends Phaser.Scene {
 
     this.clearObstacles();
     this.spawnConfiguredObstacles(stage);
-    this.fogAndMap.resetExplorationFog();
     this.fogAndMap.revealFogAt(this.ship.x, this.ship.y);
     this.hudAndModals.updateMissionHud(this.time.now, 0);
     this.hudAndModals.toggleMissionModal(true);
@@ -862,18 +881,19 @@ class MainScene extends Phaser.Scene {
     const zone = this.planetZones.find((z) => z.data && z.data.id === planet.id);
 
     if (!isBest) {
-      feedbackEl.innerHTML = `<span class="feedback-warn">•</span> ${char.name}: ${planet.hintText}`;
+      feedbackEl.innerHTML = `<span class="feedback-warn">&bull;</span> ${char.name}: ${planet.hintText}`;
       return;
     }
 
     const stage = this.stages[this.currentStageIndex];
+    const waypoint = this.getCurrentWaypoint(stage);
     if (
       zone &&
-      stage.requiredPlanetId === planet.id &&
-      (!stage.signalCalibrationRequired || signalCalibrated)
+      waypoint &&
+      waypoint.planetId === planet.id &&
+      (!waypoint.signalCalibrationRequired || signalCalibrated)
     ) {
-      this.requiredPlanetScanned = true;
-      this.updateMissionTarget(stage);
+      this.completeCurrentWaypoint(stage);
     }
 
     if (zone && !zone.rewardUsed) {
@@ -891,24 +911,50 @@ class MainScene extends Phaser.Scene {
     }
   }
 
+  getCurrentWaypoint(stage = this.stages[this.currentStageIndex]) {
+    return Array.isArray(stage.waypoints) ? stage.waypoints[this.currentWaypointIndex] || null : null;
+  }
+
   updateMissionTarget(stage = this.stages[this.currentStageIndex]) {
-    const scanZone =
-      stage.requiredPlanetId && !this.requiredPlanetScanned
-        ? this.planetZones.find((zone) => zone.data.id === stage.requiredPlanetId)
-        : null;
-    const target = scanZone
+    const waypoint = this.getCurrentWaypoint(stage);
+    const waypointZone = waypoint && waypoint.planetId
+      ? this.planetZones.find((zone) => zone.data.id === waypoint.planetId)
+      : null;
+    const target = waypointZone
       ? {
-          x: scanZone.x,
-          y: scanZone.y,
-          label: `${scanZone.data.name} • ΣΑΡΩΣΗ`,
-          hudLabel: `Σάρωση • ${scanZone.data.name}`
+          x: waypointZone.x,
+          y: waypointZone.y,
+          label: waypoint.label || `${waypointZone.data.name} • ΣΑΡΩΣΗ`,
+          hudLabel: `Σάρωση • ${waypointZone.data.name}`
         }
-      : stage.pointB;
+      : waypoint
+        ? {
+            x: waypoint.x,
+            y: waypoint.y,
+            label: waypoint.label,
+            hudLabel: waypoint.label
+          }
+        : stage.pointB;
 
     this.activeMissionTarget = target;
     this.pointBSprite.setPosition(target.x, target.y).setVisible(true);
     this.pointBLabel.setPosition(target.x, target.y + 32);
     this.pointBLabel.setText(target.label);
+  }
+
+  completeCurrentWaypoint(stage) {
+    const waypoint = this.getCurrentWaypoint(stage);
+    if (!waypoint) return;
+
+    if (waypoint.onReachText) {
+      this.checkpointMessage = waypoint.onReachText;
+      this.checkpointMessageUntil = this.time.now + 5000;
+    }
+
+    this.currentWaypointIndex += 1;
+    this.scanReminderUntil = 0;
+    this.burstParticles.emitParticleAt(this.ship.x, this.ship.y, 18);
+    this.updateMissionTarget(stage);
   }
 
   isPadButtonJustPressed(pad, index) {
@@ -960,12 +1006,30 @@ class MainScene extends Phaser.Scene {
   }
 
   goToNextStage() {
-    const nextIdx = (this.currentStageIndex + 1) % this.stages.length;
-    this.loadStage(nextIdx, true);
+    if (this.currentStageIndex === this.stages.length - 1) {
+      this.galaxyMap.show();
+      return;
+    }
+
+    this.loadStage(this.currentStageIndex + 1, true);
+  }
+
+  destroyObstacle(ob) {
+    if (ob.sprite && ob.sprite.active) {
+      this.burstParticles.emitParticleAt(ob.sprite.x, ob.sprite.y, 16);
+      ob.sprite.destroy();
+    }
+    const obstacleIndex = this.obstacles.indexOf(ob);
+    if (obstacleIndex >= 0) this.obstacles.splice(obstacleIndex, 1);
   }
 
   handleShipObstacleHit(time, ob, shieldOn) {
-    if (shieldOn) {
+    if (shieldOn && ob.shieldInteraction === 'destroy') {
+      this.destroyObstacle(ob);
+      return;
+    }
+
+    if (shieldOn && ob.shieldInteraction !== 'ignore') {
       this.burstParticles.emitParticleAt(this.ship.x, this.ship.y, 10);
       const angle = Phaser.Math.Angle.Between(ob.sprite.x, ob.sprite.y, this.ship.x, this.ship.y);
       this.ship.setVelocity(Math.cos(angle) * 240, Math.sin(angle) * 240);
@@ -993,10 +1057,16 @@ class MainScene extends Phaser.Scene {
 
   checkMissionProgress(stage) {
     if (this.missionPhase === 'TO_B') {
-      const distB = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, stage.pointB.x, stage.pointB.y);
-      if (distB <= 62) {
-        if (stage.requiredPlanetId && !this.requiredPlanetScanned) {
+      const waypoint = this.getCurrentWaypoint(stage);
+      const target = waypoint ? this.activeMissionTarget : stage.pointB;
+      const distTarget = Phaser.Math.Distance.Between(this.ship.x, this.ship.y, target.x, target.y);
+      if (distTarget <= 62) {
+        if (waypoint && waypoint.planetId) {
           this.scanReminderUntil = this.time.now + 2800;
+          return;
+        }
+        if (waypoint) {
+          this.completeCurrentWaypoint(stage);
           return;
         }
         this.pointBSprite.setVisible(false);
@@ -1080,6 +1150,10 @@ class MainScene extends Phaser.Scene {
             ob.centerY = host.y;
           }
         }
+        const ang = time * ob.speed + ob.phase;
+        ob.sprite.x = ob.centerX + Math.cos(ang) * ob.orbitR;
+        ob.sprite.y = ob.centerY + Math.sin(ang) * ob.orbitR;
+      } else if (ob.kind === 'breakable' && ob.orbitR > 0) {
         const ang = time * ob.speed + ob.phase;
         ob.sprite.x = ob.centerX + Math.cos(ang) * ob.orbitR;
         ob.sprite.y = ob.centerY + Math.sin(ang) * ob.orbitR;
@@ -1264,10 +1338,8 @@ class MainScene extends Phaser.Scene {
         const ob = this.obstacles[i];
         if (!ob || !ob.sprite || !ob.sprite.active || ob.kind !== 'breakable') continue;
         if (Phaser.Math.Distance.Between(bolt.x, bolt.y, ob.sprite.x, ob.sprite.y) < 25 * ob.sprite.scaleX) {
-          this.burstParticles.emitParticleAt(ob.sprite.x, ob.sprite.y, 16);
           bolt.destroy();
-          ob.sprite.destroy();
-          this.obstacles.splice(i, 1);
+          this.destroyObstacle(ob);
           break;
         }
       }
@@ -1275,7 +1347,7 @@ class MainScene extends Phaser.Scene {
 
     for (const ob of this.obstacles) {
       if (!ob || !ob.sprite || !ob.sprite.active) continue;
-      const hitRadius = 24 * ob.sprite.scaleX + (this.shieldActive ? 16 : 6);
+      const hitRadius = 24 * ob.sprite.scaleX + (this.shieldActive ? this.shieldRadius : 6);
       if (Phaser.Math.Distance.Between(this.ship.x, this.ship.y, ob.sprite.x, ob.sprite.y) < hitRadius) {
         this.handleShipObstacleHit(time, ob, this.shieldActive);
         break;
@@ -1292,7 +1364,11 @@ class MainScene extends Phaser.Scene {
       }
     }
 
-    if (nearbyPlanet) {
+    if (time < this.checkpointMessageUntil) {
+      this.promptText.setPosition(this.ship.x, this.ship.y - 52);
+      this.promptText.setText(this.checkpointMessage);
+      this.promptText.setVisible(true);
+    } else if (nearbyPlanet) {
       this.promptText.setPosition(this.ship.x, this.ship.y - 52);
       this.promptText.setText(`Σάρωση: Κλικ / [E] / [Y] — ${nearbyPlanet.name}`);
       this.promptText.setVisible(true);
@@ -1305,7 +1381,10 @@ class MainScene extends Phaser.Scene {
     } else {
       if (time < this.scanReminderUntil) {
         const stage = this.stages[this.currentStageIndex];
-        const requiredPlanet = this.planetZones.find((zone) => zone.data.id === stage.requiredPlanetId);
+        const waypoint = this.getCurrentWaypoint(stage);
+        const requiredPlanet = waypoint && waypoint.planetId
+          ? this.planetZones.find((zone) => zone.data.id === waypoint.planetId)
+          : null;
         const requiredName = requiredPlanet ? requiredPlanet.data.name : 'τον πλανήτη';
         this.promptText.setPosition(this.ship.x, this.ship.y - 52);
         this.promptText.setText(`Σάρωσε ${requiredName} πριν συνεχίσεις`);

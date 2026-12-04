@@ -55,6 +55,16 @@ class FogAndMap {
     });
   }
 
+  isPositionDiscovered(x, y) {
+    if (!this.fogCtx) return false;
+
+    const pixelX = Math.floor(x * this.fogScale);
+    const pixelY = Math.floor(y * this.fogScale);
+    if (pixelX < 0 || pixelY < 0 || pixelX >= this.fogW || pixelY >= this.fogH) return false;
+
+    return this.fogCtx.getImageData(pixelX, pixelY, 1, 1).data[3] < 120;
+  }
+
   revealFogAt(x, y) {
     if (!this.fogCtx || !this.fogCanvasTex) return;
 

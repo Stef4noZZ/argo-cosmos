@@ -10,12 +10,12 @@
 <body>
   <div id="game-container"></div>
 
-  <main id="galaxy-map-overlay" class="galaxy-map-overlay" aria-labelledby="galaxy-map-title">
+  <main id="galaxy-map-overlay" class="galaxy-map-overlay hidden" aria-labelledby="galaxy-map-title">
     <header class="galaxy-map-header">
       <div>
         <div class="galaxy-eyebrow">ΑΡΓΩ // ΔΙΚΤΥΟ ΜΑΚΡΙΝΗΣ ΠΛΟΗΓΗΣΗΣ</div>
         <h1 id="galaxy-map-title">Γαλαξιακός Χάρτης</h1>
-        <p>Επίλεξε ένα αστρικό σύστημα για να ξεκινήσεις την εξερεύνηση.</p>
+        <p>Η Αργώ έφτασε πέρα από την ηλιόσφαιρα. Επίλεξε το διαθέσιμο σύστημα για το επόμενο ταξίδι.</p>
       </div>
       <div class="galaxy-availability">
         <span class="availability-dot" aria-hidden="true"></span>
@@ -100,7 +100,7 @@
         <section id="galaxy-system-details" class="galaxy-system-details" aria-live="polite">
           <div class="galaxy-card-kicker"><span></span> ΕΝΕΡΓΟ ΣΥΣΤΗΜΑ</div>
           <h2>Ηλιακό Σύστημα</h2>
-          <p>Ξεκίνα από τα όρια του συστήματος και ακολούθησε τη συνεχή διαδρομή μέχρι τη Γη.</p>
+          <p>Ακολούθησε το σήμα από τη Γη, διέσχισε το Ηλιακό Σύστημα και ανακάλυψε τι υπάρχει πέρα από την ηλιόσφαιρα.</p>
           <div class="galaxy-system-meta">
             <strong>04</strong>
             <span>ΣΥΝΔΕΔΕΜΕΝΕΣ ΑΠΟΣΤΟΛΕΣ</span>
@@ -162,7 +162,6 @@
       <div class="complete-actions">
         <button id="next-stage-btn" class="primary-action-btn" type="button">Επόμενη Αποστολή</button>
         <button id="replay-stage-btn" class="secondary-action-btn" type="button">Επανάληψη Πίστας</button>
-        <button id="return-to-galaxy-btn" class="secondary-action-btn" type="button" hidden>Χάρτης Γαλαξία</button>
       </div>
     </div>
   </div>
@@ -202,7 +201,7 @@
             <span class="scan-kicker">ΑΝΑΛΥΣΗ ΣΗΜΑΤΟΣ</span>
             <h3 id="scan-title">Συντονισμός δέκτη</h3>
           </div>
-          <span class="scan-frequency-tag">VENUS // 01</span>
+          <span id="scan-frequency-tag" class="scan-frequency-tag">NEPTUNE // 04</span>
         </div>
         <div class="scan-scope" aria-hidden="true">
           <div id="scan-wave" class="scan-wave"></div>

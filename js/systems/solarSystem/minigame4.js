@@ -3,20 +3,22 @@ const SOLAR_MG_4 = {
   systemId: 'solar-system',
   stageNum: 4,
   difficulty: 'Ηλιακό Σύστημα • 4/4',
-  name: 'ΑΠΟΣΤΟΛΗ 4 — Η ΠΗΓΗ ΤΟΥ ΣΗΜΑΤΟΣ',
-  objective: 'Από τον Άρη ακολούθησε τις συντεταγμένες ως την Αφροδίτη. Συντόνισε τον δέκτη και μετέφερε τα δεδομένα στον γήινο σταθμό.',
-  returnText: 'Τα δεδομένα μεταδόθηκαν. Επίστρεψε στο φυλάκιο του Άρη.',
-  completeText: 'Το σήμα αποκωδικοποιήθηκε και μεταδόθηκε στον γήινο σταθμό. Η Αργώ είναι έτοιμη για το επόμενο ταξίδι.',
-  pointA: { x: 1190, y: 1355, label: 'ΦΥΛΑΚΙΟ ΑΡΗ' },
-  pointB: { x: 1815, y: 1255, label: 'ΓΗΙΝΟΣ ΣΤΑΘΜΟΣ' },
-  requiredPlanetId: 'venus',
+  name: 'ΑΠΟΣΤΟΛΗ 4 — ΠΕΡΑ ΑΠΟ ΤΗΝ ΗΛΙΟΣΦΑΙΡΑ',
+  objective: 'Από τον Δία, σκάναρε τους δακτυλίους του Κρόνου και ακολούθησε το σήμα ως τον Ποσειδώνα. Συντόνισε τον δέκτη και φτάσε στην έξοδο του Ηλιακού Συστήματος.',
+  returnText: 'Ο δέκτης συντονίστηκε. Συνέχισε προς την έξοδο της ηλιόσφαιρας.',
+  completeText: 'Η Αργώ πέρασε τα όρια του Ηλιακού Συστήματος. Ο γαλαξιακός χάρτης αποκαλύπτεται για πρώτη φορά.',
+  pointA: { x: 1855, y: 705, label: 'ΣΤΑΘΜΟΣ ΔΙΑ' },
+  pointB: { x: 100, y: 1675, label: 'ΕΞΟΔΟΣ ΗΛΙΟΣΦΑΙΡΑΣ' },
+  waypoints: [
+    { planetId: 'saturn', label: 'ΚΡΟΝΟΣ • ΔΑΚΤΥΛΙΟΙ' },
+    { planetId: 'neptune', label: 'ΠΟΣΕΙΔΩΝΑΣ • ΣΥΝΤΟΝΙΣΜΟΣ', signalCalibrationRequired: true }
+  ],
   routeMode: 'forward',
-  signalCalibrationRequired: true,
   useSystemLayout: true,
   systemHazards: ['moving'],
   obstacles: [
-    { kind: 'breakable', x: 1430, y: 950, scale: 1.1 },
-    { kind: 'breakable', x: 1550, y: 1100, scale: 0.9 }
+    { kind: 'breakable', x: 905, y: 570, scale: 0.9 },
+    { kind: 'breakable', x: 955, y: 650, scale: 0.75 }
   ]
 };
 
