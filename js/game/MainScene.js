@@ -261,6 +261,20 @@ class MainScene extends Phaser.Scene {
       g.destroy();
     }
 
+    if (!this.textures.exists('moon-tex')) {
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
+      g.fillStyle(0xb8c4d2, 1);
+      g.fillCircle(24, 24, 18);
+      g.fillStyle(0x778497, 0.7);
+      g.fillCircle(18, 19, 4);
+      g.fillCircle(30, 28, 5);
+      g.fillCircle(21, 32, 2.5);
+      g.lineStyle(1.5, 0xe2e8f0, 0.8);
+      g.strokeCircle(24, 24, 18);
+      g.generateTexture('moon-tex', 48, 48);
+      g.destroy();
+    }
+
     if (!this.textures.exists('crystal-tex')) {
       const g = this.make.graphics({ x: 0, y: 0, add: false });
       g.fillStyle(0x4c1d95, 0.22);
@@ -724,24 +738,24 @@ class MainScene extends Phaser.Scene {
 
     const hazardKinds = Array.isArray(stage.systemHazards) ? stage.systemHazards : null;
     moonsCfg.forEach((m) => {
-      if (hazardKinds && !hazardKinds.includes('moving')) return;
       const host = findPlanet(m.anchorId, 1120, 920);
       list.push({
-        kind: 'moving',
+        kind: 'moon',
+        id: m.id,
         anchorId: m.anchorId,
         centerX: host.x,
         centerY: host.y,
         x: host.x + Math.cos(m.phase || 0) * (m.orbitR || 110),
         y: host.y + Math.sin(m.phase || 0) * (m.orbitR || 110),
         orbitR: m.orbitR || 110,
-        speed: m.speed || 0.00065,
+        speed: m.speed || 0.00015,
         phase: m.phase || 0,
         scale: m.scale || 0.75
       });
     });
 
+    const asteroidHazardsEnabled = hazardKinds ? hazardKinds.includes('breakable') : true;
     beltCfg.forEach((a) => {
-      if (hazardKinds && !hazardKinds.includes('breakable')) return;
       const phase = a.phase || 0;
       const orbitR = a.orbitR || 0;
       list.push({
@@ -756,6 +770,8 @@ class MainScene extends Phaser.Scene {
         speed: a.speed || 0.0006,
         phase,
         scale: a.scale || 1.0,
+        damage: a.damage,
+        interactive: asteroidHazardsEnabled,
         shieldInteraction: a.shieldInteraction || 'repel'
       });
     });
@@ -769,11 +785,13 @@ class MainScene extends Phaser.Scene {
 
     list.forEach((cfg) => {
       const tex =
-        cfg.kind === 'breakable'
-          ? 'asteroid-tex'
-          : cfg.kind === 'moving'
-            ? 'moving-rock-tex'
-            : 'crystal-tex';
+        cfg.kind === 'moon'
+          ? 'moon-tex'
+          : cfg.kind === 'breakable'
+            ? 'asteroid-tex'
+            : cfg.kind === 'moving'
+              ? 'moving-rock-tex'
+              : 'crystal-tex';
 
       const sprite = this.physics.add.image(cfg.x, cfg.y, tex).setDepth(6).setVisible(false);
       sprite.setScale(cfg.scale || 1);
@@ -785,6 +803,7 @@ class MainScene extends Phaser.Scene {
       this.obstacles.push({
         sprite,
         kind: cfg.kind,
+        id: cfg.id || null,
         anchorId: cfg.anchorId || null,
         baseX: cfg.x,
         baseY: cfg.y,
@@ -795,6 +814,8 @@ class MainScene extends Phaser.Scene {
         ry: cfg.ry || 0,
         phase: cfg.phase || 0,
         speed: cfg.speed || 0.0009,
+        damage: cfg.damage,
+        interactive: cfg.interactive !== false,
         shieldInteraction: cfg.shieldInteraction || 'repel',
         revealed: false
       });
@@ -836,10 +857,9 @@ class MainScene extends Phaser.Scene {
     this.pointALabel.setPosition(stage.pointA.x, stage.pointA.y + 30);
     this.pointALabel.setText(stage.pointA.label);
 
-    this.updateMissionTarget(stage);
-
     this.clearObstacles();
     this.spawnConfiguredObstacles(stage);
+    this.updateMissionTarget(stage);
     this.fogAndMap.revealFogAt(this.ship.x, this.ship.y);
     this.hudAndModals.updateMissionHud(this.time.now, 0);
     this.hudAndModals.toggleMissionModal(true);
@@ -917,24 +937,35 @@ class MainScene extends Phaser.Scene {
 
   updateMissionTarget(stage = this.stages[this.currentStageIndex]) {
     const waypoint = this.getCurrentWaypoint(stage);
+    const waypointMoon =
+      waypoint && waypoint.moonId
+        ? this.obstacles.find((obstacle) => obstacle.kind === 'moon' && obstacle.id === waypoint.moonId)
+        : null;
     const waypointZone = waypoint && waypoint.planetId
       ? this.planetZones.find((zone) => zone.data.id === waypoint.planetId)
       : null;
-    const target = waypointZone
+    const target = waypointMoon
       ? {
-          x: waypointZone.x,
-          y: waypointZone.y,
-          label: waypoint.label || `${waypointZone.data.name} • ΣΑΡΩΣΗ`,
-          hudLabel: `Σάρωση • ${waypointZone.data.name}`
+          x: waypointMoon.sprite.x,
+          y: waypointMoon.sprite.y,
+          label: waypoint.label,
+          hudLabel: waypoint.hudLabel || waypoint.label
         }
-      : waypoint
+      : waypointZone
         ? {
-            x: waypoint.x,
-            y: waypoint.y,
-            label: waypoint.label,
-            hudLabel: waypoint.label
+            x: waypointZone.x,
+            y: waypointZone.y,
+            label: waypoint.label || `${waypointZone.data.name} • ΣΑΡΩΣΗ`,
+            hudLabel: `Σάρωση • ${waypointZone.data.name}`
           }
-        : stage.pointB;
+        : waypoint
+          ? {
+              x: waypoint.x,
+              y: waypoint.y,
+              label: waypoint.label,
+              hudLabel: waypoint.label
+            }
+          : stage.pointB;
 
     this.activeMissionTarget = target;
     this.pointBSprite.setPosition(target.x, target.y).setVisible(true);
@@ -1039,7 +1070,7 @@ class MainScene extends Phaser.Scene {
 
     if (time < this.invulnUntil) return;
     this.invulnUntil = time + 950;
-    const dmg = ob.kind === 'crystal' ? 25 : 20;
+    const dmg = ob.damage ?? (ob.kind === 'crystal' ? 25 : 20);
     this.hull = Math.max(0, this.hull - dmg);
     this.burstParticles.emitParticleAt(this.ship.x, this.ship.y, 18);
     this.cameras.main.shake(160, 0.008);
@@ -1142,7 +1173,7 @@ class MainScene extends Phaser.Scene {
 
     this.obstacles.forEach((ob) => {
       if (!ob.sprite || !ob.sprite.active) return;
-      if (ob.kind === 'moving' && ob.orbitR > 0) {
+      if ((ob.kind === 'moon' || ob.kind === 'moving') && ob.orbitR > 0) {
         if (ob.anchorId) {
           const host = this.planetZones.find((z) => z.data && z.data.id === ob.anchorId);
           if (host) {
@@ -1164,6 +1195,10 @@ class MainScene extends Phaser.Scene {
         ob.sprite.rotation += 0.012;
       }
     });
+
+    const stage = this.stages[this.currentStageIndex];
+    const waypoint = this.getCurrentWaypoint(stage);
+    if (waypoint && waypoint.moonId) this.updateMissionTarget(stage);
 
     const pad = this.input.gamepad && this.input.gamepad.pad1;
 
@@ -1336,7 +1371,7 @@ class MainScene extends Phaser.Scene {
     for (const bolt of this.lasers) {
       for (let i = this.obstacles.length - 1; i >= 0; i--) {
         const ob = this.obstacles[i];
-        if (!ob || !ob.sprite || !ob.sprite.active || ob.kind !== 'breakable') continue;
+        if (!ob || !ob.sprite || !ob.sprite.active || ob.kind !== 'breakable' || !ob.interactive) continue;
         if (Phaser.Math.Distance.Between(bolt.x, bolt.y, ob.sprite.x, ob.sprite.y) < 25 * ob.sprite.scaleX) {
           bolt.destroy();
           this.destroyObstacle(ob);
@@ -1346,7 +1381,7 @@ class MainScene extends Phaser.Scene {
     }
 
     for (const ob of this.obstacles) {
-      if (!ob || !ob.sprite || !ob.sprite.active) continue;
+      if (!ob || !ob.sprite || !ob.sprite.active || !ob.interactive || ob.kind === 'moon') continue;
       const hitRadius = 24 * ob.sprite.scaleX + (this.shieldActive ? this.shieldRadius : 6);
       if (Phaser.Math.Distance.Between(this.ship.x, this.ship.y, ob.sprite.x, ob.sprite.y) < hitRadius) {
         this.handleShipObstacleHit(time, ob, this.shieldActive);

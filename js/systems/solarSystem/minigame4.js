@@ -15,10 +15,10 @@ const SOLAR_MG_4 = {
   ],
   routeMode: 'forward',
   useSystemLayout: true,
-  systemHazards: ['moving'],
+  systemHazards: ['breakable'],
   obstacles: [
-    { kind: 'breakable', x: 905, y: 570, scale: 0.9 },
-    { kind: 'breakable', x: 955, y: 650, scale: 0.75 }
+    { kind: 'breakable', x: 905, y: 570, scale: 0.78, damage: 40 },
+    { kind: 'breakable', x: 955, y: 650, scale: 0.68, damage: 40 }
   ]
 };
 

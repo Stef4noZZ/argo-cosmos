@@ -12,6 +12,6 @@ const SOLAR_MG_3 = {
   waypoints: [{ planetId: 'ceres', label: 'ΔΗΜΗΤΡΑ • ΣΥΛΛΟΓΗ ΔΕΙΓΜΑΤΟΣ' }],
   routeMode: 'forward',
   useSystemLayout: true,
-  systemHazards: ['moving', 'breakable'],
+  systemHazards: ['breakable'],
   obstacles: []
 };
